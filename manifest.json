@@ -1,0 +1,13 @@
+{
+    "manifest_version": 3,
+    "name": "Zeroveyl",
+    "version": "0.1.0",
+    "description": "Intelligent real-time phishing detection browser extension.",
+    "permissions": [
+        "activeTab"
+    ],
+    "action": {
+        "default_popup": "popup/popup.html",
+        "default_title": "Zeroveyl"
+    }
+}

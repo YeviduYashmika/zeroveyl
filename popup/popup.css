@@ -1,0 +1,95 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    width: 360px;
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #080f1e;
+    color: #f8fafc;
+}
+
+header {
+    margin-bottom: 24px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 3px;
+}
+
+header h1 span {
+    color: #22d3ee;
+}
+
+header p {
+    font-size: 12px;
+    color: #94a3b8;
+    letter-spacing: 1px;
+}
+
+.panel {
+    background: #111c30;
+    border: 1px solid #243247;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #22d3ee;
+    font-size: 14px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22d3ee;
+}
+
+#website-domain {
+    font-size: 17px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+#website-url {
+    font-size: 11px;
+    color: #94a3b8;
+    overflow-wrap: anywhere;
+}
+
+#risk-status {
+    font-size: 20px;
+    color: #94a3b8;
+}
+
+.description {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+footer {
+    text-align: center;
+    margin-top: 24px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+footer span {
+    font-size: 10px;
+}

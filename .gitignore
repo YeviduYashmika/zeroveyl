@@ -1,0 +1,22 @@
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+coverage/
+
+# Editor configuration
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
