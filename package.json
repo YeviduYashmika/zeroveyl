@@ -1,0 +1,26 @@
+{
+  "name": "zeroveyl",
+  "version": "0.2.0",
+  "description": "Intelligent Real-Time Phishing Detection Browser Extension.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/urlAnalyzer.test.js tests/riskEngine.test.js",
+    "lab": "node tests/testServer.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YeviduYashmika/zeroveyl.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/YeviduYashmika/zeroveyl/issues"
+  },
+  "homepage": "https://github.com/YeviduYashmika/zeroveyl#readme",
+  "private": true
+}
