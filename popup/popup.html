@@ -2,47 +2,90 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
     <title>Zeroveyl</title>
     <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
 
     <header>
         <h1>ZERO<span>VEYL</span></h1>
-        <p>Intelligent Phishing Defense</p>
+        <p class="subtitle">Intelligent Phishing Defense</p>
     </header>
 
     <main>
-        <section class="panel">
-            <div class="label">EXTENSION STATUS</div>
-            <div class="status">
-                <span class="status-dot"></span>
-                Extension Ready
+
+        <!-- Security verdict -->
+        <section id="verdict-panel"
+                 class="panel verdict-panel unknown"
+                 aria-live="polite">
+
+            <div id="risk-icon" class="risk-icon">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+
+                    <path id="risk-symbol"
+                          d="M12 8v4 M12 16h.01"/>
+
+                </svg>
             </div>
-        </section>
 
-        <section class="panel">
-            <div class="label">CURRENT WEBSITE</div>
-            <p id="website-domain">Loading...</p>
-            <p id="website-url"></p>
-        </section>
+            <h2 id="risk-status">Analyzing...</h2>
 
-        <section class="panel">
-            <div class="label">SECURITY ANALYSIS</div>
-            <h2 id="risk-status">Not Analyzed</h2>
-            <p class="description">
-                Detection engine coming soon.
+            <p id="website-domain">Loading website...</p>
+
+            <p id="risk-description" class="description">
+                Performing local URL security analysis.
             </p>
+
         </section>
+
+        <!-- Recommended action -->
+        <section class="panel">
+
+            <h3 class="label">RECOMMENDED ACTION</h3>
+
+            <p id="recommendation">
+                Please wait.
+            </p>
+
+        </section>
+
+
+        <!-- Security findings -->
+        <section class="panel">
+
+            <h3 class="label">SECURITY FINDINGS</h3>
+
+            <ul id="security-findings"
+                class="findings-list">
+                <li>Analysis in progress...</li>
+            </ul>
+
+        </section>
+
+        
+        <p class="privacy-note">
+            Local analysis &middot; Privacy focused
+        </p>
+
     </main>
 
     <footer>
         <p>Unmask deception. Secure every click.</p>
-        <span>Version 0.1.0</span>
+        <p id="extension-version"></p>
     </footer>
 
-    <script src="popup.js"></script>
+    <script type="module" src="popup.js"></script>
 
 </body>
 </html>
