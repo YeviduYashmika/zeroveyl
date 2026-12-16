@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/urlAnalyzer.test.js tests/riskEngine.test.js",
+    "test": "node --test tests/urlAnalyzer.test.js tests/riskEngine.test.js tests/domainUtils.test.js tests/stringSimilarity.test.js tests/domainAnalyzer.test.js tests/characterUtils.test.js tests/brandUtils.test.js",
     "lab": "node tests/testServer.js"
   },
   "repository": {
@@ -22,5 +22,12 @@
     "url": "https://github.com/YeviduYashmika/zeroveyl/issues"
   },
   "homepage": "https://github.com/YeviduYashmika/zeroveyl#readme",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "punycode": "2.3.1",
+    "tldts": "7.6.9"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
