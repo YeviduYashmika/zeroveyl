@@ -1,14 +1,16 @@
 {
   "name": "zeroveyl",
-  "version": "0.2.0",
-  "description": "Intelligent Real-Time Phishing Detection Browser Extension.",
+  "version": "0.3.0",
+  "description": "Privacy-focused phishing risk detection browser extension.",
   "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/urlAnalyzer.test.js tests/riskEngine.test.js tests/domainUtils.test.js tests/stringSimilarity.test.js tests/domainAnalyzer.test.js tests/characterUtils.test.js tests/brandUtils.test.js",
-    "lab": "node tests/testServer.js"
+    "test": "node --test tests/urlAnalyzer.test.js tests/riskEngine.test.js tests/domainUtils.test.js tests/stringSimilarity.test.js tests/domainAnalyzer.test.js tests/characterUtils.test.js tests/brandUtils.test.js tests/analysisEngine.test.js",
+    "lab": "node tests/testServer.js",
+    "build": "esbuild popup/popup.js --bundle --platform=browser --format=esm --target=chrome120 --minify --legal-comments=eof --outfile=popup/popup.bundle.js",
+    "build:lab": "esbuild lab/lab.js --bundle --platform=browser --format=esm --target=chrome120 --minify --legal-comments=eof --outfile=lab/lab.bundle.js"
   },
   "repository": {
     "type": "git",

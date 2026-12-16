@@ -1,7 +1,12 @@
 // Zeroveyl - Popup Controller
 
-import { analyzeURL } from "../detection/urlAnalyzer.js";
-import { classifyRisk } from "../detection/riskEngine.js";
+import {
+    analyzeWebsite
+} from "../detection/analysisEngine.js";
+
+import {
+    classifyRisk
+} from "../detection/riskEngine.js";
 
 const RISK_SYMBOLS = {
     low: "M8 12l3 3 5-6",
@@ -10,8 +15,73 @@ const RISK_SYMBOLS = {
     unknown: "M12 8v4 M12 16h.01"
 };
 
+// Render domain intelligence
+function renderDomainIntelligence(analysis) {
+
+    const domainPanel =
+        document.getElementById("domain-panel");
+
+    const registrableDomain =
+        document.getElementById("registrable-domain");
+
+    const brandDetails =
+        document.getElementById("brand-details");
+
+    const suspectedBrand =
+        document.getElementById("suspected-brand");
+
+    const officialDomains =
+        document.getElementById("official-domains");
+
+    // Reset previous domain information
+    domainPanel.hidden = true;
+    brandDetails.hidden = true;
+
+    registrableDomain.textContent = "";
+    suspectedBrand.textContent = "";
+    officialDomains.replaceChildren();
+
+    if (!analysis?.domainInfo?.registrableDomain) {
+        return;
+    }
+
+    domainPanel.hidden = false;
+
+    registrableDomain.textContent =
+        analysis.domainInfo.registrableDomain;
+
+    // Find the strongest brand-related evidence
+    const brandFinding = analysis.findings.find(
+        finding =>
+            finding.source === "domain" &&
+            finding.brand
+    );
+
+    if (!brandFinding) {
+        return;
+    }
+
+    brandDetails.hidden = false;
+
+    suspectedBrand.textContent =
+        brandFinding.brand;
+
+    for (const domain of brandFinding.officialDomains || []) {
+
+        const item = document.createElement("li");
+
+        item.textContent = domain;
+
+        officialDomains.appendChild(item);
+    }
+}
+
 // Render security assessment
-function renderAssessment(assessment, hostname) {
+function renderAssessment(
+    assessment,
+    hostname,
+    analysis = null
+) {
 
     const verdictPanel =
         document.getElementById("verdict-panel");
@@ -34,13 +104,15 @@ function renderAssessment(assessment, hostname) {
     const riskSymbol =
         document.getElementById("risk-symbol");
 
-    // Update security verdict
+    // Update verdict
     verdictPanel.className =
         `panel verdict-panel ${assessment.level}`;
 
-    riskStatus.textContent = assessment.verdict;
+    riskStatus.textContent =
+        assessment.verdict;
 
-    websiteDomain.textContent = hostname;
+    websiteDomain.textContent =
+        hostname;
 
     riskDescription.textContent =
         assessment.description;
@@ -51,13 +123,17 @@ function renderAssessment(assessment, hostname) {
         RISK_SYMBOLS.unknown
     );
 
-    // Update recommended action
+    // Update recommendation
     recommendation.textContent =
         assessment.recommendation;
 
-    recommendation.className = assessment.level;
+    recommendation.className =
+        assessment.level;
 
-    // Remove previous findings
+    // Render domain identity information
+    renderDomainIntelligence(analysis);
+
+    // Clear previous findings
     findingsList.replaceChildren();
 
     // Handle empty findings
@@ -66,96 +142,115 @@ function renderAssessment(assessment, hostname) {
         const isUnknown =
             assessment.level === "unknown";
 
-        const item = document.createElement("li");
+        const item =
+            document.createElement("li");
 
-        const marker = document.createElement("span");
+        const marker =
+            document.createElement("span");
 
         marker.className = isUnknown
             ? "finding-marker unknown"
             : "finding-marker clear";
 
-        marker.textContent = isUnknown ? "?" : "✓";
+        marker.textContent = isUnknown
+            ? "?"
+            : "\u2713";
 
-        const message = document.createElement("span");
+        const message =
+            document.createElement("span");
 
         message.textContent = isUnknown
-            ? "URL security analysis unavailable."
-            : "No suspicious URL indicators detected.";
+            ? "Website security analysis unavailable."
+            : "No suspicious indicators detected by local analysis.";
 
         item.append(marker, message);
+
         findingsList.appendChild(item);
 
         return;
     }
 
-    // Display detected security indicators
+    // Display security findings
     for (const finding of assessment.findings) {
 
-        const item = document.createElement("li");
+        const item =
+            document.createElement("li");
 
-        const marker = document.createElement("span");
+        const marker =
+            document.createElement("span");
 
         marker.className =
             `finding-marker ${finding.severity}`;
 
         marker.textContent = "!";
 
-        const message = document.createElement("span");
+        const message =
+            document.createElement("span");
 
-        message.textContent = finding.message;
+        message.textContent =
+            finding.message;
 
         item.append(marker, message);
+
         findingsList.appendChild(item);
     }
 }
 
-// Analyze currently active website
-document.addEventListener("DOMContentLoaded", async () => {
+// Analyze the currently active website
+document.addEventListener(
+    "DOMContentLoaded",
+    async () => {
 
-    const versionElement =
-        document.getElementById("extension-version");
+        const versionElement =
+            document.getElementById(
+                "extension-version"
+            );
 
-    versionElement.textContent =
-        `Version ${chrome.runtime.getManifest().version}`;
+        versionElement.textContent =
+            `Version ${chrome.runtime.getManifest().version}`;
 
-    try {
+        try {
 
-        const [tab] = await chrome.tabs.query({
-            active: true,
-            currentWindow: true
-        });
+            const [tab] = await chrome.tabs.query({
+                active: true,
+                currentWindow: true
+            });
 
-        if (!tab || !tab.url) {
+            if (!tab || !tab.url) {
+
+                renderAssessment(
+                    classifyRisk(null),
+                    "Website unavailable"
+                );
+
+                return;
+            }
+
+            // Run combined security analysis
+            const analysis =
+                analyzeWebsite(tab.url);
+
+            // Generate security verdict
+            const assessment =
+                classifyRisk(analysis);
+
+            // Render combined results
+            renderAssessment(
+                assessment,
+                analysis.hostname || "Unsupported page",
+                analysis
+            );
+
+        } catch {
 
             renderAssessment(
                 classifyRisk(null),
-                "Website unavailable"
+                "Analysis unavailable"
             );
 
-            return;
+            console.error(
+                "Zeroveyl: Website analysis failed."
+            );
         }
-
-        // Run URL analysis
-        const analysis = analyzeURL(tab.url);
-
-        // Generate security verdict
-        const assessment = classifyRisk(analysis);
-
-        // Display security assessment
-        renderAssessment(
-            assessment,
-            analysis.hostname || "Unsupported page"
-        );
-
-    } catch {
-
-        renderAssessment(
-            classifyRisk(null),
-            "Analysis unavailable"
-        );
-
-        console.error("Zeroveyl: URL analysis failed.");
-
     }
-
-});
+);

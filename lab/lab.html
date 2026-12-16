@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Zeroveyl Security Lab</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080f1e;
+            color: #f1f5f9;
+            font-family: Arial, sans-serif;
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            letter-spacing: 2px;
+        }
+
+        h1 span {
+            color: #22d3ee;
+        }
+
+        .muted {
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        .panel {
+            background: #111c30;
+            border: 1px solid #243247;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            background: #080f1e;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            background: #22d3ee;
+            color: #080f1e;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-top: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .preset {
+            background: #243247;
+            color: #f1f5f9;
+            margin: 4px;
+        }
+
+        .low {
+            color: #22c55e;
+        }
+
+        .suspicious {
+            color: #fbbf24;
+        }
+
+        .high {
+            color: #ef4444;
+        }
+
+        .unknown {
+            color: #94a3b8;
+        }
+
+        li {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        #result {
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>ZERO<span>VEYL</span></h1>
+
+    <p class="muted">
+        Controlled Phishing Detection Laboratory
+    </p>
+
+    <section class="panel">
+
+        <h3>Analyze a simulated URL</h3>
+
+        <p class="muted">
+            URLs are processed locally as text.
+            No website is visited or contacted.
+        </p>
+
+        <input id="test-url"
+               type="text"
+               autocomplete="off"
+               spellcheck="false"
+               placeholder="Enter a test URL">
+
+        <button id="analyze-button">
+            Analyze URL
+        </button>
+
+    </section>
+
+    <section class="panel">
+
+        <h3>Security Test Scenarios</h3>
+
+        <div id="presets"></div>
+
+    </section>
+
+    <section class="panel"
+             id="result"
+             aria-live="polite">
+
+        Select a test scenario to begin.
+
+    </section>
+
+    <p class="muted">
+        Development environment only.
+        Results are heuristic assessments,
+        not verified website reputations.
+    </p>
+
+    <script type="module" src="lab.bundle.js"></script>
+
+</body>
+
+</html>

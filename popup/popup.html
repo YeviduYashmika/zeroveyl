@@ -44,7 +44,7 @@
             <p id="website-domain">Loading website...</p>
 
             <p id="risk-description" class="description">
-                Performing local URL security analysis.
+                Performing local website security analysis.
             </p>
 
         </section>
@@ -60,6 +60,51 @@
 
         </section>
 
+        <!-- Domain intelligence -->
+        <section id="domain-panel"
+                class="panel domain-panel"
+                hidden>
+
+            <h3 class="label">DOMAIN INTELLIGENCE</h3>
+
+            <div class="domain-field">
+
+                <span class="domain-label">
+                    Actual registrable domain
+                </span>
+
+                <p id="registrable-domain"
+                class="domain-value"></p>
+
+            </div>
+
+            <div id="brand-details" hidden>
+
+                <div class="domain-field">
+
+                    <span class="domain-label">
+                        Suspected brand
+                    </span>
+
+                    <p id="suspected-brand"
+                    class="domain-value"></p>
+
+                </div>
+
+                <div class="domain-field">
+
+                    <span class="domain-label">
+                        Recognized brand domains
+                    </span>
+
+                    <ul id="official-domains"
+                        class="official-domains"></ul>
+
+                </div>
+
+            </div>
+
+        </section>
 
         <!-- Security findings -->
         <section class="panel">
@@ -85,7 +130,7 @@
         <p id="extension-version"></p>
     </footer>
 
-    <script type="module" src="popup.js"></script>
+    <script type="module" src="popup.bundle.js"></script>
 
 </body>
 </html>

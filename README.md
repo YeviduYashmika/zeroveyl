@@ -1,107 +1,70 @@
-# Zeroveyl
+## Zeroveyl v0.3.0 – Domain Intelligence
 
-**Unmask deception. Secure every click.**
+Zeroveyl is a lightweight, privacy-focused browser extension designed to identify potential phishing indicators through explainable, rule-based security analysis.
 
-Zeroveyl is a lightweight, privacy-focused browser extension designed to identify potential phishing threats through explainable, rule-based security analysis.
+### Current Features
 
-## Current Version
-
-v0.2.0 — URL Analysis Engine
-
-## Implemented Features
-
-- URL security analysis
-- HTTP connection detection
-- IPv4 and IPv6 address detection
+- URL structure and security analysis
 - Suspicious keyword detection
-- Excessive URL length detection
-- Misleading URL user information detection
-- Excessive hostname depth detection
-- Non-standard port detection
+- IP-based URL detection
 - URL obfuscation detection
-- Explainable threat classification
-- Dynamic security verdict interface
-- Security findings and recommended actions
-- Local, privacy-focused processing
+- Public Suffix List-based domain extraction
+- Trusted brand reference database
+- Levenshtein Distance-based typosquatting detection
+- Adjacent character transposition detection
+- Visual character substitution detection
+- Unicode homograph detection
+- Punycode decoding
+- Brand identity mismatch detection
+- Misleading subdomain detection
+- Combined evidence aggregation
+- Explainable security verdicts and recommended actions
+- Controlled security testing laboratory
 
-## Threat Classification
-
-| Verdict | Description |
-|---|---|
-| Low Risk | No strong phishing indicators detected |
-| Suspicious | Potential security concerns detected |
-| High Risk | Multiple concerning URL indicators detected |
-| Unknown | Security analysis unavailable |
-
-Zeroveyl uses internal risk calculations while presenting meaningful security verdicts rather than numerical scores.
-
-## Technology Stack
+### Technology Stack
 
 - JavaScript (ES Modules)
-- HTML5
-- CSS3
+- HTML5 and CSS3
 - Chrome Extension Manifest V3
-- Chrome Extension APIs
-- Node.js
-- Git and GitHub
+- Node.js native test runner
+- tldts
+- Punycode
+- esbuild
 
-## Architecture
+### Installation from Source
 
-- `detection/urlAnalyzer.js` — URL security analysis
-- `detection/riskEngine.js` — Threat classification
-- `popup/` — User interface and extension controller
-- `tests/` — Automated tests and controlled security lab
+1. Clone the repository.
+2. Install dependencies using `npm ci`.
+3. Generate the browser bundle using `npm run build`.
+4. Open `chrome://extensions`.
+5. Enable Developer Mode.
+6. Select Load unpacked.
+7. Select the Zeroveyl project directory.
 
-## Installation
+### Automated Testing
 
-1. Clone this repository.
-2. Open Google Chrome.
-3. Navigate to `chrome://extensions`.
-4. Enable Developer Mode.
-5. Select Load unpacked.
-6. Select the Zeroveyl project directory.
-7. Pin Zeroveyl to the Chrome toolbar.
+Run `npm test` to execute the automated test suite.
 
-## Security Testing
+### Security Laboratory
 
-The project includes 22 automated unit tests and a controlled local security testing environment.
+Run `npm run build:lab` to generate the laboratory bundle.
 
-Run automated tests:
+Open `lab/lab.html` through a local HTTP server to analyze simulated URLs without visiting potentially malicious websites.
 
-```bash
-npm test
-```
+### Privacy
 
-Start the local security lab:
+Website analysis is performed locally. The current implementation does not transmit analyzed URLs, browsing history, passwords or personal information to external services.
 
-```bash
-npm run lab
-```
+### Limitations
 
-## Privacy
+Zeroveyl uses heuristic detection and does not guarantee website safety. False positives and false negatives are possible.
 
-Current security analysis is performed locally within the browser. Website URLs are not transmitted to external services by the detection engine. Zeroveyl does not collect passwords or personal information.
+The current version performs on-demand analysis when the extension popup is opened. Continuous protection, external threat intelligence and webpage content analysis are planned for future releases.
 
-## Development Roadmap
+The trusted brand database and Unicode confusable character mappings are not exhaustive.
 
-- [x] Project initialization
-- [x] URL analysis engine
-- [ ] Domain impersonation detection
-- [ ] Threat intelligence integration
-- [ ] Webpage content analysis
-- [ ] Advanced threat classification
-- [ ] Real-time protection
-- [ ] Comprehensive security evaluation
-- [ ] Final documentation and release
-
-## Limitations
-
-Zeroveyl is currently an experimental cybersecurity project. Its assessments are based on URL indicators and do not guarantee website safety. False positives and false negatives are possible.
-
-The current version performs analysis when the extension popup is opened.
-
-## Developer
+### Developer
 
 Yevidu Dissanayake
 
-Cybersecurity project focused on phishing detection, secure software development and explainable threat analysis.
+GitHub: https://github.com/YeviduYashmika

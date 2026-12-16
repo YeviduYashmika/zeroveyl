@@ -20,3 +20,8 @@ Thumbs.db
 
 # Log files
 *.log
+# Generated browser bundle
+popup/popup.bundle.js
+
+# Generated laboratory bundle
+lab/lab.bundle.js
