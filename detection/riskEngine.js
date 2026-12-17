@@ -3,12 +3,22 @@
 export function classifyRisk(analysis) {
 
     // Handle unavailable or incomplete analysis
-    if (!analysis || analysis.status !== "analyzed") {
+    if (
+        !analysis ||
+        analysis.status !== "analyzed" ||
+        !Number.isFinite(analysis.riskScore) ||
+        !Array.isArray(analysis.findings)
+    ) {
         return {
             level: "unknown",
             verdict: "Unknown",
-            description: "Website security could not be assessed.",
-            recommendation: "Proceed carefully.",
+
+            description:
+                "Website security could not be assessed.",
+
+            recommendation:
+                "Proceed carefully.",
+
             findings: []
         };
     }
@@ -17,24 +27,34 @@ export function classifyRisk(analysis) {
 
     // High-risk classification
     if (riskScore >= 60) {
+
         return {
             level: "high",
             verdict: "High Risk",
-            description: "Multiple concerning URL indicators detected.",
+
+            description:
+                "Strong security warning indicators detected.",
+
             recommendation:
-                "Avoid entering sensitive information and leave if unsure.",
+                "Avoid entering sensitive information. Access the service through a trusted source.",
+
             findings
         };
     }
 
     // Suspicious classification
     if (riskScore >= 30) {
+
         return {
             level: "suspicious",
             verdict: "Suspicious",
-            description: "Potential security concerns detected.",
+
+            description:
+                "Potential phishing or security concerns detected.",
+
             recommendation:
-                "Verify the website before sharing sensitive information.",
+                "Verify the website identity before sharing sensitive information.",
+
             findings
         };
     }
@@ -43,11 +63,13 @@ export function classifyRisk(analysis) {
     return {
         level: "low",
         verdict: "Low Risk",
+
         description:
-            "No strong phishing indicators detected by URL analysis.",
+            "No strong phishing indicators detected by local analysis.",
+
         recommendation:
             "Browse with normal caution. Website safety is not guaranteed.",
+
         findings
     };
-
 }
