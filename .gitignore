@@ -25,3 +25,5 @@ popup/popup.bundle.js
 
 # Generated laboratory bundle
 lab/lab.bundle.js
+
+/popup-test/
