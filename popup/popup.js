@@ -1,8 +1,8 @@
 // Zeroveyl - Popup Controller
 
-import {
-    analyzeWebsite
-} from "../detection/analysisEngine.js";
+import { assessWebsite } from "../detection/assessWebsite.js";
+import { readBucket } from "../intel/store.js";
+import { listMessages } from "../intel/phishtank.js";
 
 import {
     classifyRisk
@@ -80,7 +80,8 @@ function renderDomainIntelligence(analysis) {
 function renderAssessment(
     assessment,
     hostname,
-    analysis = null
+    analysis = null,
+    listStatus = "skipped"
 ) {
 
     const verdictPanel =
@@ -103,6 +104,8 @@ function renderAssessment(
 
     const riskSymbol =
         document.getElementById("risk-symbol");
+
+    document.getElementById("list-status").textContent = listMessages[listStatus];
 
     // Update verdict
     verdictPanel.className =
@@ -160,7 +163,7 @@ function renderAssessment(
             document.createElement("span");
 
         message.textContent = isUnknown
-            ? "Website security analysis unavailable."
+            ? "No additional findings available."
             : "No suspicious indicators detected by local analysis.";
 
         item.append(marker, message);
@@ -206,8 +209,12 @@ document.addEventListener(
                 "extension-version"
             );
 
-        versionElement.textContent =
-            `Version ${chrome.runtime.getManifest().version}`;
+        const manifest = chrome.runtime.getManifest();
+        versionElement.textContent = `Version ${manifest.version_name || manifest.version}`;
+
+        document.getElementById("manage-list").addEventListener("click", () => {
+            chrome.runtime.openOptionsPage();
+        });
 
         try {
 
@@ -226,19 +233,15 @@ document.addEventListener(
                 return;
             }
 
-            // Run combined security analysis
-            const analysis =
-                analyzeWebsite(tab.url);
-
-            // Generate security verdict
-            const assessment =
-                classifyRisk(analysis);
+            const { analysis, assessment, listStatus } =
+                await assessWebsite(tab.url, readBucket);
 
             // Render combined results
             renderAssessment(
                 assessment,
                 analysis.hostname || "Unsupported page",
-                analysis
+                analysis,
+                listStatus
             );
 
         } catch {

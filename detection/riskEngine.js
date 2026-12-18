@@ -1,6 +1,6 @@
 // Zeroveyl - Threat Classification Engine
 
-export function classifyRisk(analysis) {
+export function classifyRisk(analysis, listStatus = "skipped") {
 
     // Handle unavailable or incomplete analysis
     if (
@@ -24,6 +24,22 @@ export function classifyRisk(analysis) {
     }
 
     const { riskScore, findings } = analysis;
+
+    // Independent evidence takes precedence without changing the rule score.
+    if (listStatus === "match") {
+        return {
+            level: "high",
+            verdict: "Reported Phishing",
+            description: "This exact URL appears in your local phishing list.",
+            recommendation: "Leave this page. Open the service from a trusted bookmark.",
+            findings: [{
+                type: "PHISHING_LIST_MATCH",
+                source: "intelligence",
+                severity: "high",
+                message: "The matching record was marked verified and online in the imported file."
+            }, ...findings]
+        };
+    }
 
     // High-risk classification
     if (riskScore >= 60) {
@@ -55,6 +71,17 @@ export function classifyRisk(analysis) {
             recommendation:
                 "Verify the website identity before sharing sensitive information.",
 
+            findings
+        };
+    }
+
+    // An expired or failed check must never weaken a local warning.
+    if (listStatus === "expired" || listStatus === "unavailable") {
+        return {
+            level: "unknown",
+            verdict: "Unknown",
+            description: "Local rules found no strong indicators. The list check was incomplete.",
+            recommendation: "Verify the address independently and refresh your list.",
             findings
         };
     }

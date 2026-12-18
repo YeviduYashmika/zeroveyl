@@ -70,6 +70,15 @@
             margin: 4px;
         }
 
+        .preset:first-child {
+            border: 1px solid #22d3ee;
+            color: #67e8f9;
+        }
+
+        button:hover {
+            filter: brightness(1.25);
+        }
+
         .low {
             color: #22c55e;
         }
@@ -110,11 +119,12 @@
         <h3>Analyze a simulated URL</h3>
 
         <p class="muted">
-            URLs are processed locally as text.
-            No website is visited or contacted.
+            This lab checks text against local rules and a one-entry simulation.
+            No website is visited. The lab never reads your extension’s list.
         </p>
 
         <input id="test-url"
+               aria-label="Simulated URL"
                type="text"
                autocomplete="off"
                spellcheck="false"
@@ -126,14 +136,6 @@
 
     </section>
 
-    <section class="panel">
-
-        <h3>Security Test Scenarios</h3>
-
-        <div id="presets"></div>
-
-    </section>
-
     <section class="panel"
              id="result"
              aria-live="polite">
@@ -142,13 +144,20 @@
 
     </section>
 
+    <section class="panel">
+
+        <h3>Security Test Scenarios</h3>
+
+        <div id="presets"></div>
+
+    </section>
+
     <p class="muted">
-        Development environment only.
-        Results are heuristic assessments,
-        not verified website reputations.
+        The simulated list contains only <code>https://example.test/training</code>.
+        A clean result cannot guarantee safety.
     </p>
 
-    <script type="module" src="lab.bundle.js"></script>
+    <script src="lab.bundle.js"></script>
 
 </body>
 

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zeroveyl · Phishing list</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <main>
+        <header><strong>ZERO<span>VEYL</span></strong> / Settings</header>
+        <h1>Local phishing list</h1>
+        <p>When you open Zeroveyl, it checks the current address against your
+            imported list. The address stays on this device.</p>
+        <section aria-labelledby="status">
+            <h2 id="status">Checking list…</h2>
+            <p id="details"></p>
+            <button type="button" id="remove" hidden>Remove list</button>
+        </section>
+        <section>
+            <h2>Import a PhishTank snapshot</h2>
+            <p>Use a fresh <code>online-valid.json</code> file from the
+                <a href="https://phishtank.org/developer_info.php" target="_blank"
+                   rel="noopener noreferrer">PhishTank developer page ↗</a>.
+                Review the provider’s terms before downloading. Zeroveyl cannot verify the file’s origin.</p>
+            <form id="import">
+                <label for="file">Uncompressed JSON · up to 128 MiB</label>
+                <input id="file" type="file" accept=".json,application/json" required>
+                <button type="submit" id="save">Import list</button>
+            </form>
+            <p id="message" role="status"></p>
+        </section>
+        <p class="note">Importing replaces the previous list. Only URL hashes, the record count
+            and the file timestamp are saved. The list expires 24 hours after the file’s
+            modification time. Updates are manual.</p>
+    </main>
+    <script type="module" src="options.bundle.js"></script>
+</body>
+</html>

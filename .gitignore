@@ -27,3 +27,7 @@ popup/popup.bundle.js
 lab/lab.bundle.js
 
 /popup-test/
+
+# Generated options bundle and local threat data
+options/options.bundle.js
+online-valid.json*

@@ -1,18 +1,30 @@
 // Zeroveyl - Controlled Security Laboratory
 
-import {
-    analyzeWebsite
-} from "../detection/analysisEngine.js";
-
-import {
-    classifyRisk
-} from "../detection/riskEngine.js";
+import { assessWebsite } from "../detection/assessWebsite.js";
+import { listMessages, parseList } from "../intel/phishtank.js";
 
 import {
     TRUSTED_BRANDS
 } from "../data/trustedBrands.js";
 
+// Reserved domain, in memory only. Never bundled into the extension.
+const simulatedURL = "https://example.test/training";
+async function simulatedBucket(index) {
+    const rows = [{ url: simulatedURL, verified: "yes", online: "yes" }];
+    const file = new File([JSON.stringify(rows)], "simulation.json");
+    const { meta, buckets } = await parseList(file);
+    return { meta, hashes: buckets[index] };
+}
+
 const TEST_CASES = [
+    {
+        name: "List match (demo)",
+        url: simulatedURL
+    },
+    {
+        name: "Same host, different path",
+        url: "https://example.test/other"
+    },
     {
         name: "Normal Website",
         url: "https://example.com"
@@ -79,17 +91,19 @@ function addText(tag, content, className = "") {
     return element;
 }
 
-function runAnalysis() {
+let latestRequest = 0;
 
+async function runAnalysis() {
+    const request = ++latestRequest;
     result.replaceChildren();
 
     try {
 
-        const analysis = analyzeWebsite(
-            input.value.trim()
-        );
+        const { analysis, assessment, listStatus } =
+            await assessWebsite(input.value.trim(), simulatedBucket);
+        if (request !== latestRequest) return;
 
-        const assessment = classifyRisk(analysis);
+        addText("strong", "SIMULATION · " + listMessages[listStatus], "muted");
 
         addText(
             "h2",
@@ -175,7 +189,7 @@ function runAnalysis() {
         result.appendChild(list);
 
     } catch {
-
+        if (request !== latestRequest) return;
         addText(
             "h2",
             "Analysis unavailable",
