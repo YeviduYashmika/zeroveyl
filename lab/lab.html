@@ -43,7 +43,7 @@
             margin-bottom: 16px;
         }
 
-        input {
+        input, select {
             width: 100%;
             padding: 14px;
             background: #080f1e;
@@ -129,6 +129,15 @@
                autocomplete="off"
                spellcheck="false"
                placeholder="Enter a test URL">
+
+        <label for="simulated-age" style="display:block;margin:16px 0 6px">
+            Fictional domain age · offline simulation
+        </label>
+        <select id="simulated-age">
+            <option value="">No age information</option>
+            <option value="3">3 days old</option>
+            <option value="365">365 days old</option>
+        </select>
 
         <button id="analyze-button">
             Analyze URL

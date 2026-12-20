@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Zeroveyl",
     "version": "0.4.0",
-    "description": "Privacy-focused phishing risk detection with URL analysis, domain intelligence and brand impersonation detection.",
+    "description": "Check URLs, lookalike domains and local phishing lists. Optionally check domain age with the registry.",
     "permissions": [
         "activeTab"
     ],
@@ -10,6 +10,6 @@
         "default_popup": "popup/popup.html",
         "default_title": "Zeroveyl"
     },
-    "version_name": "0.4.0-dev.2",
+    "version_name": "0.4.0-dev.3",
     "options_page": "options/options.html"
 }

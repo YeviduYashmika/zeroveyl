@@ -2,7 +2,7 @@
 
 Zeroveyl is a lightweight, privacy-focused browser extension designed to identify potential phishing indicators through explainable, rule-based security analysis.
 
-This branch adds an optional local phishing list to the v0.3.0 rules. The extension checks the active tab when you open the popup. It does not monitor other tabs or block navigation.
+This branch adds a local phishing list and an optional domain registration lookup to the v0.3.0 rules. The extension checks the active tab when you open the popup. It does not monitor other tabs or block navigation.
 
 ### Current Features
 
@@ -20,6 +20,7 @@ This branch adds an optional local phishing list to the v0.3.0 rules. The extens
 - Brand identity mismatch detection
 - Misleading subdomain detection
 - Exact URL matching against a manually imported PhishTank JSON snapshot
+- On-demand domain registration dates from RDAP registries
 - Combined evidence aggregation
 - Explainable security verdicts and recommended actions
 - Controlled security testing laboratory
@@ -47,12 +48,36 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Compare fictional registration dates
+
+Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and click **Analyze URL** each time. The lab makes no registry requests. These scenarios say nothing about the actual age or ownership of that name.
+
+| Lab input | Fictional age | Expected verdict |
+| --- | --- | --- |
+| `https://facedook.com` | No age information | Suspicious |
+| `https://facedook.com` | 3 days | High Risk |
+| `https://facedook.com` | 365 days | Suspicious |
+| `https://example.com` | 3 days | Low Risk |
+| `https://example.test/training` | 3 days | Reported Phishing |
+
 ### Install the extension
 
 1. Run `npm run build` to generate the extension in `dist`.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it uses the Phase 3 rules alone.
+
+### Optional domain age
+
+The Registration Data Access Protocol (RDAP) provides structured registration data. Open the extension on a public website such as [example.com](https://example.com/). In **Domain intelligence**, review the registry name and domain shown. Choose **Check domain age** only if you want to share that domain with that registry. The registration event for example.com currently reports 14 August 1995 UTC.
+
+- Opening the popup runs only local checks. The age button makes a single HTTPS request to the listed registry. The registry receives the registrable domain and can see your public IP and ordinary request metadata. The extension omits the visited subdomain, path, query, fragment, referrer and cookies. It stores no age results. Closing the popup discards the result.
+- Zeroveyl uses the domain object's initial registration event. The age of a registration can differ from the age of a website, business or current owner. Date comparisons use completed 24-hour days. A recent registration is weak evidence on its own.
+- In this preview a registration under 30 days old raises **Suspicious** to **High Risk** only alongside an existing brand impersonation finding. The threshold is a provisional heuristic. Other verdicts stay unchanged, including exact matches. Old domains can be compromised.
+- IP addresses, private hosting suffixes and unsupported names are skipped. A failed request, blocked cross-origin response, redirect, missing date, rate limit or five-second timeout leaves the local assessment in place. The extension performs no automatic retries.
+- Registry selection uses a bundled [IANA directory](https://data.iana.org/rdap/dns.json). Its 2 December 2026 snapshot has HTTPS mappings for 1,203 top-level domains. An entry does not guarantee a successful lookup. The snapshot has no entry for `.lk`. Local checks for Sri Lankan domains still work.
+
+Maintainers can refresh the directory from a local copy of the official snapshot with `node scripts/prepareRdap.js path/to/dns.json`. Check the publication date and all endpoint changes before rebuilding. Update the notices and coverage documentation when refreshing the data. See [RFC 9224](https://www.rfc-editor.org/rfc/rfc9224) for registry discovery and [RFC 9083](https://www.rfc-editor.org/rfc/rfc9083) for response fields.
 
 ### Optional local list
 
@@ -102,7 +127,7 @@ For a test profile with no existing imported list, run `npm run lab` to start th
 
 ### Privacy and limitations
 
-The extension requests only `activeTab`. It stores SHA-256 hashes of list entries, their unique count and the file timestamp in extension-local IndexedDB. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Browsing history, scanned addresses and lookup results are never saved by Zeroveyl or sent to a reputation service.
+The extension requests only `activeTab`. It stores SHA-256 hashes of list entries, their unique count and the file timestamp in extension-local IndexedDB. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
 
 Exact matching can miss modified URLs and new threats. The brand database and Unicode mappings are limited. Both false positives and false negatives are possible. The automated tests exercise behavior on controlled inputs and do not measure real-world detection accuracy.
 

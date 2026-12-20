@@ -422,3 +422,20 @@ footer p {
 #manage-list:hover {
     background: var(--panel);
 }
+
+/* Optional, user-initiated registry lookup */
+#check-age {
+    border: 1px solid #325067;
+    background: transparent;
+    border-radius: 6px;
+    padding: 6px 9px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--primary);
+    cursor: pointer;
+}
+#check-age:hover { background: #192b45; }
+#check-age:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#check-age:disabled { color: var(--muted); cursor: wait; }
+#age-info { color: #cbd5e1; font-size: 11px; line-height: 1.5; margin: 0; }
+#check-age:not([hidden]) + #age-info { margin-top: 6px; }

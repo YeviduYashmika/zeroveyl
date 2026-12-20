@@ -1,5 +1,5 @@
 ﻿ZEROVEYL - THIRD-PARTY SOFTWARE NOTICES
-Version 0.4.0-dev.2
+Version 0.4.0-dev.3
 
 This software incorporates third-party components.
 
@@ -88,3 +88,14 @@ The tldts package used by Zeroveyl is version 7.6.9.
 
 Corresponding tldts source:
 https://github.com/remusao/tldts/tree/597457f250c01dbc8781b73a5802402139433b28
+
+
+========================================
+IANA RDAP bootstrap data for domain names
+========================================
+Source: https://data.iana.org/rdap/dns.json
+Registry: https://www.iana.org/assignments/rdap-dns/rdap-dns.xhtml
+Publication timestamp: 2026-12-02T20:00:03Z
+Zeroveyl packages a reformatted mapping of top-level domains to HTTPS services.
+IANA licensing statement: https://www.iana.org/help/licensing-terms
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

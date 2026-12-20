@@ -1,5 +1,6 @@
 // Zeroveyl - Controlled Security Laboratory
 
+import { applyDomainAge } from "../detection/domainAge.js";
 import { assessWebsite } from "../detection/assessWebsite.js";
 import { listMessages, parseList } from "../intel/phishtank.js";
 
@@ -99,11 +100,17 @@ async function runAnalysis() {
 
     try {
 
-        const { analysis, assessment, listStatus } =
+        const selected = document.getElementById("simulated-age").value;
+        const { analysis, assessment: local, listStatus } =
             await assessWebsite(input.value.trim(), simulatedBucket);
         if (request !== latestRequest) return;
 
+        const days = selected && analysis.domainInfo?.registrableDomain ? Number(selected) : null;
+        const assessment = applyDomainAge(local, days);
         addText("strong", "SIMULATION · " + listMessages[listStatus], "muted");
+        if (days !== null) {
+            addText("p", `Fictional age of ${days} days. No registry was contacted.`, "muted");
+        }
 
         addText(
             "h2",

@@ -1,6 +1,7 @@
 // Zeroveyl - Popup Controller
 
 import { assessWebsite } from "../detection/assessWebsite.js";
+import { setupRegistration } from "./registration.js";
 import { readBucket } from "../intel/store.js";
 import { listMessages } from "../intel/phishtank.js";
 
@@ -243,6 +244,10 @@ document.addEventListener(
                 analysis,
                 listStatus
             );
+
+            setupRegistration(tab, analysis, assessment, updated => {
+                renderAssessment(updated, analysis.hostname, analysis, listStatus);
+            });
 
         } catch {
 
