@@ -155,6 +155,55 @@ For a test profile with no existing imported list, run `npm run lab` to start th
 [{"url":"http://127.0.0.1:8080/training","verified":"yes","online":"yes"}]
 ```
 
+### Evaluate the detector offline
+
+Use Node.js 24. In PowerShell, run the following from the project folder after installing dependencies.
+
+```powershell
+npm test
+npm run build
+npm run evaluate
+Start-Process .\reports\evaluation.html
+```
+
+The command creates a self-contained HTML report and a JSON summary in the ignored `reports` folder. It reads the built manifest and sizes the eight expected extension files. Rebuild after source changes. It never needs an API key, imported browser list, live feed or browser history.
+
+#### What the numbers mean
+
+The built-in set contains 48 handpicked scenarios in eight groups. Half represent benign use, including login pages and local development servers. Half simulate phishing, including a group of ordinary-looking pages whose content is assumed to be deceptive. These are hypothetical labels, including for strings that resemble existing domains. Some cases overlap with the project's tests. Use the inputs only as offline text. This exercise measures behavior on the chosen scenarios and cannot establish real-world accuracy or identify actual phishing sites.
+
+- The classifier runs URL and domain rules alone. Exact list matches and optional registry dates are excluded from the classification metrics. This keeps the evaluation independent of the synthetic cache.
+- Suspicious and High Risk count as warnings. A warning on a simulated threat is a true positive (TP). A warning on a benign entry is a false positive (FP). Low Risk on a simulated threat is a false negative (FN). Low Risk on a benign entry is a true negative (TN).
+- Coverage is the classified fraction. Unknowns are reported separately. The six metrics use only classified cases. An undefined rate displays as N/A.
+
+| Metric | Calculation |
+| --- | --- |
+| Accuracy | (TP + TN) / classified |
+| Precision | TP / (TP + FP) |
+| Recall | TP / (TP + FN) |
+| False positive rate | FP / (FP + TN) |
+| False negative rate | FN / (TP + FN) |
+| F1 score | 2TP / (2TP + FP + FN) |
+
+Expand **Review individual cases** in the demo report to see the case numbers. Count from one in `scripts/evaluation/cases.js`. Review the scenario and its context before considering rule changes. Keep a separate, independent sample for evaluating any changes.
+
+#### Optional independent labels
+
+Keep private data outside the repository. Use an authorized and independently labeled UTF-8 JSON array with a filename ending in `.labels.json`. Use one object per entry with `url` and `label` fields. Both `benign` and `phishing` labels are required. Include distinct HTTP(S) URLs only. Avoid personal data, credentials and access tokens. The command accepts up to 10,000 rows, 4,096 characters per URL and 8 MiB per file. It rejects repeated normalized addresses. Track source, collection dates, provenance, group related domains and split by time before evaluating. Do not tune on this held-out set.
+
+```powershell
+npm run evaluate -- "$HOME\Downloads\sample.labels.json"
+Start-Process .\reports\local-evaluation.html
+```
+
+Private runs summarize predictions without including the input path, URLs, labels per row or case IDs in the report. Only the classification metrics use the supplied data. File names passed on the command line can appear in shell history. Check the exit code and report timestamp to avoid reading an old result after an error.
+
+#### Timing, storage and privacy scope
+
+For performance, the same 48 development scenarios run once to warm up, followed by ten rounds per variant. The order alternates each round. The report compares rule checks with the combined analyzer using a separate 10,000-entry in-memory list. The timings use the nearest-rank median and 95th percentile. Variability is normal. The import measurement includes generating fixtures and hashing them. The heap delta is an estimate from Node after garbage collection, not a Chrome memory measurement. Cache bytes cover the serialized file. The extension footprint excludes Node packages and generated reports.
+
+Five checks inspect manifest permissions, lookup arguments, synthetic cache text, a simulated RDAP request and calls to global fetch. These checks have limited scope. They cannot prove that the browser sends no traffic. For a browser check, load the new build in a test profile, inspect the popup's Network panel, clear it and reload the popup on example.com. Exclude local extension assets when reviewing external requests. Observe the difference before and after a deliberate **Check domain age** click. A lookup shares the registrable domain and IP address with the registry. Keep network logs private.
+
 ### Privacy and limitations
 
 The extension requests only `activeTab`. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.

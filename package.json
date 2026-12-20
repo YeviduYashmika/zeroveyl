@@ -1,6 +1,6 @@
 {
   "name": "zeroveyl",
-  "version": "0.4.0-dev.4",
+  "version": "0.4.0-dev.5",
   "description": "Privacy-focused phishing risk detection browser extension.",
   "main": "index.js",
   "directories": {
@@ -11,6 +11,7 @@
     "lab": "node tests/testServer.js",
     "check:feed": "node scripts/checkFeed.js",
     "update:feed": "node scripts/updateFeed.js",
+    "evaluate": "node --expose-gc scripts/evaluate.js",
     "build": "node scripts/build.js",
     "build:lab": "esbuild lab/lab.js --bundle --platform=browser --format=iife --target=chrome120 --minify --legal-comments=eof --outfile=lab/lab.bundle.js"
   },

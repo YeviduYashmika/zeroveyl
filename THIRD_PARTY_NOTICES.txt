@@ -1,5 +1,5 @@
 ﻿ZEROVEYL - THIRD-PARTY SOFTWARE NOTICES
-Version 0.4.0-dev.4
+Version 0.4.0-dev.5
 
 This software incorporates third-party components.
 
