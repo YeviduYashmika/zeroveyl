@@ -56,10 +56,32 @@ Select **List match (demo)** to see **Reported Phishing** for a synthetic addres
 
 ### Optional local list
 
-Obtain a current, uncompressed `online-valid.json` from the [PhishTank developer page](https://phishtank.org/developer_info.php) subject to [the provider's terms](https://phishtank.org/terms.php). Keep the file outside this repository. In the popup choose **Manage list**, select the file and click **Import list**. Reopen the popup to check the active page. **Remove list** clears the stored snapshot.
+A list is optional. The popup always runs the URL and domain rules. The following check runs offline against 10,003 synthetic records. It needs no API key and makes no changes to the active list.
+
+```powershell
+npm run check:feed -- --demo
+```
+
+Expected results are 10,000 unique URLs, 2 skipped rows, 1 duplicate and a passing sample match. Skipped rows are invalid, unverified, offline or otherwise ineligible. Duplicates are counted among eligible rows only.
+
+#### Check a file without importing it
+
+1. Review [PhishTank's developer information](https://phishtank.org/developer_info.php) and [terms](https://phishtank.org/terms.php). Use a current official `online-valid.json` or `online-valid.json.gz` export. Keep it outside the repository. Leave entries as data and never open the listed sites.
+2. In the popup choose **Manage list**, choose the file and click **Check file**. The preview shows counts and tests one matching entry in memory. **Cancel** discards the preview. **Import list** replaces the active list only after a successful check. Open the popup again to use it. **Remove list** clears the stored snapshot.
+3. You can run the same check from PowerShell with a file in Downloads. Adjust the filename for an uncompressed export.
+
+```powershell
+npm run check:feed -- "$HOME\Downloads\online-valid.json.gz"
+```
+
+The command reports counts, format, size, time and whether a sample lookup succeeded. It never modifies extension storage. The check demonstrates that a record survives parsing, normalization and lookup. It cannot establish who created a file or whether its reports are accurate.
+
+Downloads are manual. If the provider responds with HTTP 429, respect its retry guidance and wait. Do not import a downloaded error page. The synthetic demo works while a provider is unavailable.
+
+#### Import rules
 
 - Trust the source before importing. Zeroveyl cannot authenticate a user-selected file. No feed or key is bundled.
-- The importer accepts a JSON array up to 128 MiB and 250,000 rows. Only HTTP(S) records marked both `verified: "yes"` and `online: "yes"` are eligible. Invalid records and addresses with embedded credentials are skipped. An empty or failed import leaves the old list in place.
+- The importer accepts a UTF-8 JSON array of up to 250,000 rows. Both the input and the expanded data are limited to 128 MiB. The gzip header is detected from the file contents. Only HTTP(S) records marked both `verified: "yes"` and `online: "yes"` are eligible. Invalid records and addresses with embedded credentials are skipped. An empty or failed import leaves the old list in place.
 - The local freshness limit is 24 hours from the file's modification time. This is a proxy for age. It cannot prove when the provider generated the data. Updates are manual.
 - The browser normalizes the URL before hashing. The scheme, non-default port, path, query and fragment all matter. A report on one path does not apply to an entire domain.
 
@@ -72,7 +94,7 @@ Obtain a current, uncompressed `online-valid.json` from the [PhishTank developer
 
 ### Test the actual popup locally
 
-For a test profile with no existing imported list, run `npm run lab` to start the harmless loopback site. Save the following synthetic JSON outside the project, import it via **Manage list** and visit `http://127.0.0.1:8080/training`. Open the popup to see **Reported Phishing**. At `http://127.0.0.1:8080/other` the list should miss, although local rules may warn about HTTP, an IP address and a non-standard port. Remove the test list and stop the server with Ctrl+C.
+For a test profile with no existing imported list, run `npm run lab` to start the harmless loopback site. Save the following synthetic JSON outside the project, choose **Manage list**, **Check file** and **Import list** and visit `http://127.0.0.1:8080/training`. Open the popup to see **Reported Phishing**. At `http://127.0.0.1:8080/other` the list should miss, although local rules may warn about HTTP, an IP address and a non-standard port. Remove the test list and stop the server with Ctrl+C.
 
 ```json
 [{"url":"http://127.0.0.1:8080/training","verified":"yes","online":"yes"}]

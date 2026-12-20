@@ -1,6 +1,7 @@
+import { decodeSnapshot } from "./readSnapshot.js";
+
 // The feed is data only. Neither importing nor looking up a URL contacts a site.
 const DAY = 24 * 60 * 60 * 1000;
-const MAX_BYTES = 128 * 1024 * 1024;
 const MAX_RECORDS = 250_000;
 const encoder = new TextEncoder();
 
@@ -41,34 +42,31 @@ export function listState(meta, now = Date.now()) {
 }
 
 export async function parseList(file, now = Date.now()) {
-    if (!file?.size || file.size > MAX_BYTES) {
-        throw new Error("Choose a nonempty JSON file up to 128 MiB.");
-    }
-    const fileTime = file.lastModified;
+    const fileTime = file?.lastModified;
     if (listState({ fileTime, count: 1 }, now) !== "ready") {
         throw new Error("Use a file modified within the last 24 hours. Check your clock.");
     }
 
-    let rows;
-    try {
-        rows = JSON.parse(await file.text());
-    } catch {
-        throw new Error("Cannot read this file. Select the uncompressed JSON export.");
-    }
+    const { rows, bytes, format } = await decodeSnapshot(file);
     if (!Array.isArray(rows) || !rows.length || rows.length > MAX_RECORDS) {
         throw new Error("Expected a JSON array with 1 to 250,000 records.");
     }
 
     // Bound the number of simultaneous Web Crypto operations.
     const unique = new Set();
+    let eligible = 0;
+    let sample;
     const batch = 128;
     for (let i = 0; i < rows.length; i += batch) {
         const hashes = await Promise.all(rows.slice(i, i + batch).map(row => {
             if (row?.verified !== "yes" || row.online !== "yes") return null;
             return urlHash(row.url);
         }));
-        for (const hash of hashes) {
-            if (hash) unique.add(hash);
+        for (const [offset, hash] of hashes.entries()) {
+            if (!hash) continue;
+            eligible++;
+            sample ??= rows[i + offset].url;
+            unique.add(hash);
         }
     }
     if (!unique.size) throw new Error("No eligible verified, online HTTP or HTTPS URLs found.");
@@ -78,7 +76,18 @@ export async function parseList(file, now = Date.now()) {
     for (const hash of unique) {
         buckets[parseInt(hash.slice(0, 2), 16)].push(hash);
     }
-    return { meta: { fileTime, count: unique.size }, buckets };
+    const meta = { fileTime, count: unique.size };
+    // Exercise the same exact-match path as the popup against an in-memory
+    // record. Discard the sample and all raw input before returning.
+    const result = await checkList(sample, index => ({ meta, hashes: buckets[index] }), now);
+    if (result !== "match") throw new Error("The local match check failed. Import cancelled.");
+    const report = {
+        format, bytes,
+        rows: rows.length,
+        skipped: rows.length - eligible,
+        duplicates: eligible - unique.size
+    };
+    return { meta, buckets, report };
 }
 
 export async function checkList(input, readBucket, now) {

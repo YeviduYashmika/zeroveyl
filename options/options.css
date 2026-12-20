@@ -31,7 +31,16 @@ button, input::file-selector-button {
     font-weight: 650;
     cursor: pointer;
 }
-input::file-selector-button, #remove { background: #253957; color: #f1f5f9; margin-right: 12px; }
+input::file-selector-button, #remove, #cancel { background: #253957; color: #f1f5f9; margin-right: 12px; }
 button:disabled { opacity: .6; cursor: wait; }
 button:hover, input::file-selector-button:hover { filter: brightness(1.13); }
 #message:empty { display: none; }
+
+#preview { margin-top: 20px; border-top: 1px solid #304563; }
+#preview h3 { margin: 16px 0 0; font-size: 16px; }
+dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 16px; }
+dl div { padding: 12px; border-radius: 8px; background: #0b1527; }
+dt { color: #acbad0; font-size: 14px; }
+dd { margin: 0; color: #f1f5f9; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#unique { color: #67e8f9; }
+#cancel { margin-left: 6px; }

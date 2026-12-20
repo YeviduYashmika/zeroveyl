@@ -10,6 +10,6 @@
         "default_popup": "popup/popup.html",
         "default_title": "Zeroveyl"
     },
-    "version_name": "0.4.0-dev.1",
+    "version_name": "0.4.0-dev.2",
     "options_page": "options/options.html"
 }

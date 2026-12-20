@@ -1,12 +1,17 @@
 import { listState, parseList } from "../intel/phishtank.js";
 import { readBucket, replaceList } from "../intel/store.js";
 
-const status = document.getElementById("status");
-const details = document.getElementById("details");
-const message = document.getElementById("message");
-const file = document.getElementById("file");
-const save = document.getElementById("save");
-const remove = document.getElementById("remove");
+const byId = id => document.getElementById(id);
+const status = byId("status");
+const details = byId("details");
+const message = byId("message");
+const file = byId("file");
+const check = byId("check");
+const preview = byId("preview");
+const save = byId("save");
+const cancel = byId("cancel");
+const remove = byId("remove");
+let pending = null;
 
 async function refresh() {
     try {
@@ -20,40 +25,81 @@ async function refresh() {
         }
         if (state === "unavailable") throw new Error();
         status.textContent = state === "ready" ? "List active" : "List expired";
-        details.textContent = `${meta.count.toLocaleString()} unique URLs · File modified ${new Date(meta.fileTime).toLocaleString()}`;
+        const label = meta.count === 1 ? "unique URL" : "unique URLs";
+        details.textContent = `${meta.count.toLocaleString()} ${label} · File modified ${new Date(meta.fileTime).toLocaleString()}`;
     } catch {
         status.textContent = "List unavailable";
         details.textContent = "Try importing a fresh list.";
     }
 }
 
-async function update(selected) {
-    save.disabled = remove.disabled = file.disabled = true;
-    message.textContent = selected ? "Checking and hashing URLs locally…" : "Removing list…";
+function setBusy(busy) {
+    for (const control of [file, check, save, cancel, remove]) control.disabled = busy;
+}
+
+function clearPreview() {
+    pending = null;
+    preview.hidden = true;
+    check.hidden = false;
+    message.textContent = "";
+}
+
+file.addEventListener("change", clearPreview);
+cancel.addEventListener("click", () => {
+    clearPreview();
+    file.value = "";
+    file.focus();
+});
+
+byId("import").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!file.files[0] || file.disabled) return;
+    clearPreview();
+    setBusy(true);
+    message.textContent = "Checking the file and hashing eligible URLs on this device…";
     try {
-        let snapshot;
-        if (selected) {
-            try {
-                snapshot = await parseList(selected);
-            } catch (error) {
-                message.textContent = `Import stopped. ${error.message}`;
-                return;
-            }
+        pending = await parseList(file.files[0]);
+        const { report, meta } = pending;
+        for (const field of ["rows", "skipped", "duplicates"]) {
+            byId(field).textContent = report[field].toLocaleString();
         }
+        byId("unique").textContent = meta.count.toLocaleString();
+        preview.hidden = false;
+        check.hidden = true;
+        message.textContent = "Sample match passed. Your active list is unchanged.";
+    } catch (error) {
+        clearPreview();
+        message.textContent = `Check stopped. ${error.message}`;
+    } finally {
+        setBusy(false);
+        if (pending) save.focus();
+    }
+});
+
+async function update(snapshot) {
+    setBusy(true);
+    message.textContent = snapshot ? "Saving list…" : "Removing list…";
+    try {
         await replaceList(snapshot);
+        clearPreview();
         file.value = "";
-        message.textContent = selected ? "List imported. Reopen the popup to check a URL." : "List removed.";
+        message.textContent = snapshot ? "List imported. Reopen the popup to check a URL." : "List removed.";
     } catch {
         message.textContent = "Could not save the change. Check local storage and try again.";
     } finally {
-        save.disabled = remove.disabled = file.disabled = false;
         await refresh();
+        setBusy(false);
     }
 }
 
-document.getElementById("import").addEventListener("submit", event => {
-    event.preventDefault();
-    if (file.files[0]) update(file.files[0]);
+save.addEventListener("click", () => {
+    if (!pending) return;
+    if (listState(pending.meta) !== "ready") {
+        clearPreview();
+        message.textContent = "The checked file has expired. Select a fresh file.";
+        return;
+    }
+    update(pending);
 });
 remove.addEventListener("click", () => update(null));
 refresh();

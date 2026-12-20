@@ -19,18 +19,30 @@
         </section>
         <section>
             <h2>Import a PhishTank snapshot</h2>
-            <p>Use a fresh <code>online-valid.json</code> file from the
+            <p>Use a fresh <code>online-valid.json</code> or <code>online-valid.json.gz</code> file from the
                 <a href="https://phishtank.org/developer_info.php" target="_blank"
                    rel="noopener noreferrer">PhishTank developer page ↗</a>.
                 Review the provider’s terms before downloading. Zeroveyl cannot verify the file’s origin.</p>
             <form id="import">
-                <label for="file">Uncompressed JSON · up to 128 MiB</label>
-                <input id="file" type="file" accept=".json,application/json" required>
-                <button type="submit" id="save">Import list</button>
+                <label for="file">JSON or JSON.gz · up to 128 MiB after expansion</label>
+                <input id="file" type="file" accept=".json,.gz,application/json,application/gzip" required>
+                <button type="submit" id="check">Check file</button>
             </form>
+            <div id="preview" hidden>
+                <h3>File summary</h3>
+                <dl>
+                    <div><dt>Total rows</dt><dd id="rows"></dd></div>
+                    <div><dt>Skipped</dt><dd id="skipped"></dd></div>
+                    <div><dt>Duplicates</dt><dd id="duplicates"></dd></div>
+                    <div><dt>Unique URLs</dt><dd id="unique"></dd></div>
+                </dl>
+                <p>Importing replaces the active list. Cancel to keep it unchanged.</p>
+                <button type="button" id="save">Import list</button>
+                <button type="button" id="cancel">Cancel</button>
+            </div>
             <p id="message" role="status"></p>
         </section>
-        <p class="note">Importing replaces the previous list. Only URL hashes, the record count
+        <p class="note">Only URL hashes, the record count
             and the file timestamp are saved. The list expires 24 hours after the file’s
             modification time. Updates are manual.</p>
     </main>
