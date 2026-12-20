@@ -39,3 +39,7 @@ online-valid.json*
 # Local evaluation results and private input data
 /reports/
 *.labels.json
+
+# External benchmark data stays outside the repo and extension
+PhiUSIIL_Phishing_URL_Dataset*.csv
+phiusiil+phishing+url+dataset*.zip
