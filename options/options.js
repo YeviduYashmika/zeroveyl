@@ -1,3 +1,4 @@
+import { setupCache } from "./followCache.js";
 import { listState, parseList } from "../intel/phishtank.js";
 import { readBucket, replaceList } from "../intel/store.js";
 
@@ -26,7 +27,8 @@ async function refresh() {
         if (state === "unavailable") throw new Error();
         status.textContent = state === "ready" ? "List active" : "List expired";
         const label = meta.count === 1 ? "unique URL" : "unique URLs";
-        details.textContent = `${meta.count.toLocaleString()} ${label} · File modified ${new Date(meta.fileTime).toLocaleString()}`;
+        const source = meta.cacheId ? "Cache dated" : "File modified";
+        details.textContent = `${meta.count.toLocaleString()} ${label} · ${source} ${new Date(meta.fileTime).toLocaleString()}`;
     } catch {
         status.textContent = "List unavailable";
         details.textContent = "Try importing a fresh list.";
@@ -34,7 +36,9 @@ async function refresh() {
 }
 
 function setBusy(busy) {
-    for (const control of [file, check, save, cancel, remove]) control.disabled = busy;
+    for (const control of [file, check, save, cancel, remove, byId("choose-cache"), byId("follow"), byId("stop")]) {
+        control.disabled = busy;
+    }
 }
 
 function clearPreview() {
@@ -44,6 +48,13 @@ function clearPreview() {
     message.textContent = "";
 }
 
+const disconnect = setupCache({
+    refresh, setBusy,
+    clearImport() {
+        clearPreview();
+        file.value = "";
+    }
+});
 file.addEventListener("change", clearPreview);
 cancel.addEventListener("click", () => {
     clearPreview();
@@ -81,6 +92,7 @@ async function update(snapshot) {
     message.textContent = snapshot ? "Saving list…" : "Removing list…";
     try {
         await replaceList(snapshot);
+        disconnect();
         clearPreview();
         file.value = "";
         message.textContent = snapshot ? "List imported. Reopen the popup to check a URL." : "List removed.";

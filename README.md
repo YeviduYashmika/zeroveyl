@@ -20,6 +20,7 @@ This branch adds a local phishing list and an optional domain registration looku
 - Brand identity mismatch detection
 - Misleading subdomain detection
 - Exact URL matching against a manually imported PhishTank JSON snapshot
+- Optional, session-based phishing list updates from a local hash cache
 - On-demand domain registration dates from RDAP registries
 - Combined evidence aggregation
 - Explainable security verdicts and recommended actions
@@ -101,13 +102,13 @@ npm run check:feed -- "$HOME\Downloads\online-valid.json.gz"
 
 The command reports counts, format, size, time and whether a sample lookup succeeded. It never modifies extension storage. The check demonstrates that a record survives parsing, normalization and lookup. It cannot establish who created a file or whether its reports are accurate.
 
-Downloads are manual. If the provider responds with HTTP 429, respect its retry guidance and wait. Do not import a downloaded error page. The synthetic demo works while a provider is unavailable.
+For manual downloads, if the provider responds with HTTP 429, respect its retry guidance and wait. Do not import a downloaded error page. The synthetic demo works while a provider is unavailable.
 
 #### Import rules
 
 - Trust the source before importing. Zeroveyl cannot authenticate a user-selected file. No feed or key is bundled.
 - The importer accepts a UTF-8 JSON array of up to 250,000 rows. Both the input and the expanded data are limited to 128 MiB. The gzip header is detected from the file contents. Only HTTP(S) records marked both `verified: "yes"` and `online: "yes"` are eligible. Invalid records and addresses with embedded credentials are skipped. An empty or failed import leaves the old list in place.
-- The local freshness limit is 24 hours from the file's modification time. This is a proxy for age. It cannot prove when the provider generated the data. Updates are manual.
+- The local freshness limit is 24 hours from the file's modification time. This is a proxy for age. It cannot prove when the provider generated the data. The optional updater uses the provider’s Last-Modified timestamp instead.
 - The browser normalizes the URL before hashing. The scheme, non-default port, path, query and fragment all matter. A report on one path does not apply to an entire domain.
 
 | List check | Popup behavior |
@@ -116,6 +117,35 @@ Downloads are manual. If the provider responds with HTTP 429, respect its retry 
 | No match or no import | Original local verdict. A miss cannot establish safety. |
 | Expired list, storage error or timeout | **Unknown** unless local rules already indicate **Suspicious** or **High Risk** |
 | Unsupported page | **Unknown** without a list lookup |
+
+### Optional session updates
+
+Open the popup and choose **Manage list**. The new **Follow a local cache** section can read one hash file while this Settings tab stays open. Only use a trusted file. A separate Node.js 24 helper downloads and validates PhishTank snapshots. It has no access to your tabs. Opening the extension never starts a download.
+
+#### Run the offline checks
+
+Run the following command from the project folder. It uses temporary files and simulated HTTP responses. The expected stages are `updated`, `unchanged`, `limited` and `waiting`. It never contacts the provider or touches your active list.
+
+```powershell
+npm run update:feed -- --demo
+```
+
+For an optional browser test use a separate Chrome profile with no important list. Build and reload the extension. Run `npm run update:feed -- --demo-one`. In **Manage list** click **Choose cache** and open `%USERPROFILE%\ZeroveylCache\demo\list.zv.json`. Check the count of one. **Cancel** leaves the list alone. **Use and follow** replaces the active list. Keep that Settings tab open and run `npm run update:feed -- --demo-two` in PowerShell. The count should increase to two on the next check. The first synthetic entry uses the loopback training URL below. The second uses the reserved test domain `example.test`. Each command replaces only the dedicated demo cache on disk.
+
+Use the **Choose cache** button for `list.zv.json`. The PhishTank import button accepts raw exports only. If Chrome refuses the original folder, cancel the picker. Run the demo command again and use the new path printed by the helper. Choose only a trusted local folder. To use another folder in the current PowerShell session, set `$env:ZEROVEYL_CACHE_DIR = "$HOME\Downloads\ZeroveylCache"` before running either demo command. Use the same folder for both commands. The live schedule and lock remain under `%USERPROFILE%\.zeroveyl\phishtank`, even when the output folder changes. A current rate limit still applies.
+
+Chrome checks the selected file about once a minute. Background tabs can be throttled. **Stop following** or closing Settings leaves the last successful list in place. **Remove list** also clears that list in the extension. Neither action deletes the file on disk or stops a separate Node process. After reloading Settings, select the cache again. If the browser blocks file access, invalidates the handle during file replacement or lacks the picker API, reselect the file or use the ordinary JSON import. A damaged file or revoked access stops following. The popup reads the last saved list whenever you reopen it.
+
+#### Live mode for developers
+
+Check the [provider documentation](https://phishtank.org/developer_info.php) and [current terms](https://phishtank.org/terms.php) first. Use only your own authorized PhishTank application key. Keep it out of the repository, command arguments, screenshots, terminal history and chat. The helper reads the process environment variable `ZEROVEYL_PHISHTANK_KEY`. A local secret manager can supply it. The provider receives your IP address, the key in the required HTTPS path and a descriptive User-Agent. Avoid HTTP debug logging. The browser extension never receives the key.
+
+- `npm run update:feed -- --once` checks once if due. `npm run update:feed -- --watch` checks while that terminal process is running. Ctrl+C stops the helper. No persistent OS service is installed.
+- Choose `%USERPROFILE%\ZeroveylCache\phishtank\list.zv.json` in Settings after a successful update. Keep both the terminal and Settings open for automatic imports. The demo and live files are separate. Nothing gets published to GitHub.
+- The helper contacts only the fixed HTTPS download host `data.phishtank.com`. It checks the ETag with HEAD at most hourly, skips an unchanged cached file and otherwise requests the gzip JSON export. It refuses redirects. A 429 pauses checks according to Retry-After with a one-hour minimum, or for a day without that header. The schedule survives restarts. Respect any longer provider restrictions.
+- Missing, future, expired or invalid Last-Modified headers prevent publication. A list expires after 24 hours even if its ETag is unchanged. The helper validates the original feed, hashes eligible URLs in memory and publishes the new cache by replacing a temporary file. The schedule stores the next allowed time, a source date and digests of the ETag and cache. A digest checks consistency with the local schedule. It cannot authenticate a file someone else controls.
+- A failed request or invalid response leaves the previous cache in place. A stopped process may leave an empty `updating.lock` directory after a forced shutdown. Check for a running helper before removing an abandoned lock. Keep the schedule in place. An error or missing provider key never disables manual import.
+- Live provider availability, response headers and access limits vary. The offline demo exercises simulated provider behavior. It cannot verify current live service compatibility.
 
 ### Test the actual popup locally
 
@@ -127,7 +157,7 @@ For a test profile with no existing imported list, run `npm run lab` to start th
 
 ### Privacy and limitations
 
-The extension requests only `activeTab`. It stores SHA-256 hashes of list entries, their unique count and the file timestamp in extension-local IndexedDB. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
+The extension requests only `activeTab`. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
 
 Exact matching can miss modified URLs and new threats. The brand database and Unicode mappings are limited. Both false positives and false negatives are possible. The automated tests exercise behavior on controlled inputs and do not measure real-world detection accuracy.
 

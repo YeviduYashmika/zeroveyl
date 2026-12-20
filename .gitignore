@@ -31,3 +31,7 @@ lab/lab.bundle.js
 # Generated options bundle and local threat data
 options/options.bundle.js
 online-valid.json*
+
+# Local updater output belongs outside the repository
+.zeroveyl/
+*.zv.json

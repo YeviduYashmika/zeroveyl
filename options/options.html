@@ -36,15 +36,27 @@
                     <div><dt>Duplicates</dt><dd id="duplicates"></dd></div>
                     <div><dt>Unique URLs</dt><dd id="unique"></dd></div>
                 </dl>
-                <p>Importing replaces the active list. Cancel to keep it unchanged.</p>
+                <p>Importing replaces the active list and stops any file checks. Cancel to keep it unchanged.</p>
                 <button type="button" id="save">Import list</button>
                 <button type="button" id="cancel">Cancel</button>
             </div>
             <p id="message" role="status"></p>
         </section>
-        <p class="note">Only URL hashes, the record count
-            and the file timestamp are saved. The list expires 24 hours after the file’s
-            modification time. Updates are manual.</p>
+        <section aria-labelledby="cache-title" id="cache-panel" hidden>
+            <h2 id="cache-title">Follow a local cache</h2>
+            <p>Choose <code>list.zv.json</code> from the Zeroveyl updater. Review the
+                count before replacing your list. Only choose a file you trust.</p>
+            <p class="note">While this tab stays open, Zeroveyl checks the selected file
+                about once a minute and imports newer valid copies automatically. The updater
+                runs separately. Closing this tab stops checks and keeps your last list.</p>
+            <button type="button" id="choose-cache">Choose cache</button>
+            <button type="button" id="follow" hidden>Use and follow</button>
+            <button type="button" id="stop" hidden>Cancel</button>
+            <p id="cache-message" role="status"></p>
+        </section>
+        <p class="note">The extension saves URL hashes, the count, the source timestamp
+            and, for a linked list, a random update ID. Lists expire after 24 hours.
+            No file handle or browsing history is saved by Zeroveyl.</p>
     </main>
     <script type="module" src="options.bundle.js"></script>
 </body>

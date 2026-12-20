@@ -44,3 +44,8 @@ dt { color: #acbad0; font-size: 14px; }
 dd { margin: 0; color: #f1f5f9; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
 #unique { color: #67e8f9; }
 #cancel { margin-left: 6px; }
+
+#cache-message { color: #67e8f9; }
+#cache-message:empty { display: none; }
+#stop { background: #253957; color: #f1f5f9; margin-left: 6px; }
+#cache-panel code { overflow-wrap: anywhere; }

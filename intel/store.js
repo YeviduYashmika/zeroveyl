@@ -1,3 +1,5 @@
+import { listState } from "./phishtank.js";
+
 // Local to the extension origin. No Chrome storage or host permissions needed.
 function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -38,12 +40,36 @@ export async function readBucket(index) {
 }
 
 // Clearing and writing are atomic. An aborted import leaves the old list intact.
+function writeList(store, snapshot) {
+    store.clear();
+    if (snapshot) {
+        store.put(snapshot.meta, "meta");
+        snapshot.buckets.forEach((hashes, i) => store.put(hashes, i));
+    }
+}
+
 export function replaceList(snapshot) {
-    return transaction("readwrite", store => {
-        store.clear();
-        if (snapshot) {
-            store.put(snapshot.meta, "meta");
-            snapshot.buckets.forEach((hashes, i) => store.put(hashes, i));
-        }
+    return transaction("readwrite", store => writeList(store, snapshot));
+}
+
+// Each explicit "Use and follow" gets a fresh ID. Compare and write in one
+// transaction so a delayed update cannot undo a manual import or removal.
+export async function saveCache(snapshot, id, first = false) {
+    const result = await transaction("readwrite", store => {
+        const outcome = { saved: false };
+        const current = store.get("meta");
+        current.onsuccess = () => {
+            if (!first && (current.result?.cacheId !== id ||
+                current.result.fileTime >= snapshot.meta.fileTime)) return;
+            if (listState(snapshot.meta) !== "ready") return;
+            try {
+                writeList(store, { ...snapshot, meta: { ...snapshot.meta, cacheId: id } });
+                outcome.saved = true;
+            } catch {
+                store.transaction.abort();
+            }
+        };
+        return outcome;
     });
+    return result.saved;
 }
