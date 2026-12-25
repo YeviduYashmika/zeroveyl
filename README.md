@@ -204,6 +204,10 @@ Expand **Review individual cases** in the demo report to see the case numbers. C
 
 The URL and domain rules at `b3ffa95` warned on 22 of 5,000 phishing examples in a balanced 10,000-address sample from UCI PhiUSIIL. Phase 4.8 raised that count to 27 on the same sample. All five new warnings concern HTTP account paths. Coverage remains very limited. See the [external evaluation](docs/external-evaluation.md) for the protocol, limitations and Windows instructions.
 
+#### Phase 4.9 · Held-out validation
+
+Run `npm run validate:holdout -- "$csv"` with the original UCI CSV. The unchanged Phase 4.8 rules warned on **36 of 5,000** phishing examples from a different set of domain groups. Seven of the eight additional warnings over Phase 4.7 involved HTTP account pages. The [validation protocol and results](docs/holdout.md) explain the limited coverage, the separate fictional controls and the distinction between connection security and phishing.
+
 #### Optional independent labels
 
 Keep private data outside the repository. Use an authorized and independently labeled UTF-8 JSON array with a filename ending in `.labels.json`. Use one object per entry with `url` and `label` fields. Both `benign` and `phishing` labels are required. Include distinct HTTP(S) URLs only. Avoid personal data, credentials and access tokens. The command accepts up to 10,000 rows, 4,096 characters per URL and 8 MiB per file. It rejects repeated normalized addresses. Track source, collection dates, provenance, group related domains and split by time before evaluating. Do not tune on this held-out set.
