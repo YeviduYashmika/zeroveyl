@@ -11,6 +11,7 @@
     "lab": "node tests/testServer.js",
     "check:feed": "node scripts/checkFeed.js",
     "update:feed": "node scripts/updateFeed.js",
+    "study:features": "node scripts/studyFeatures.js",
     "evaluate:uci": "node scripts/evaluateUci.js",
     "evaluate": "node --expose-gc scripts/evaluate.js",
     "build": "node scripts/build.js",

@@ -70,8 +70,9 @@
             margin: 4px;
         }
 
-        .preset:first-child {
-            border: 1px solid #22d3ee;
+        .preset[aria-pressed="true"] {
+            box-shadow: inset 0 0 0 2px #22d3ee;
+            background: #123347;
             color: #67e8f9;
         }
 
@@ -100,6 +101,30 @@
             line-height: 1.5;
         }
 
+        .study {
+            border-top: 1px solid #334155;
+            margin-top: 20px;
+            padding-top: 16px;
+        }
+
+        .study h3 {
+            margin: 0;
+            color: #67e8f9;
+        }
+
+        .study p {
+            margin: 8px 0;
+        }
+
+        .study ul {
+            padding-left: 20px;
+            margin-bottom: 0;
+        }
+
+        .study li::marker {
+            color: #67e8f9;
+        }
+
         #result {
             overflow-wrap: anywhere;
         }
@@ -121,6 +146,7 @@
         <p class="muted">
             This lab checks text against local rules and a one-entry simulation.
             No website is visited. The lab never reads your extension’s list.
+            The Phase 4.7 preview shows extra patterns separately from the verdict.
         </p>
 
         <input id="test-url"
@@ -158,6 +184,13 @@
         <h3>Security Test Scenarios</h3>
 
         <div id="presets"></div>
+
+        <h3>Phase 4.7 · Compare address patterns</h3>
+        <p class="muted">
+            Try a routine sign-in or a numbered server to see why a pattern alone
+            cannot establish phishing.
+        </p>
+        <div id="study-presets"></div>
 
     </section>
 

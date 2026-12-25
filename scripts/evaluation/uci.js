@@ -24,7 +24,7 @@ export function decodeLine(line) {
     };
 }
 
-function* records(bytes) {
+export function* records(bytes) {
     if (bytes.length !== csvBytes || digest(bytes) !== csvDigest) throw new Error("Unexpected CSV.");
     const lines = new TextDecoder("utf8", { fatal: true }).decode(bytes).split("\r\n");
     if (!lines[0].startsWith("FILENAME,URL,") || !lines[0].endsWith(",label")) throw new Error("Unexpected CSV header.");
@@ -39,7 +39,10 @@ function groupFor(url) {
     return info?.registrableDomain || info?.hostname;
 }
 
-export function selectSample(rows, size = 5000) {
+export function selectSample(rows, size = 5000, offset = 0) {
+    if (!Number.isSafeInteger(size) || size < 1 || !Number.isSafeInteger(offset) || offset < 0) {
+        throw new Error("Invalid sample range.");
+    }
     const blocked = new Set(scenarios.map(s => groupFor(s.url)));
     const unique = new Map();
     const audit = { benign: 0, phishing: 0, invalid: 0, repeatedRows: 0,
@@ -77,9 +80,9 @@ export function selectSample(rows, size = 5000) {
     }
     audit.eligibleBenign = pools.benign.length;
     audit.eligiblePhishing = pools.phishing.length;
-    if (Math.min(audit.eligibleBenign, audit.eligiblePhishing) < size) throw new Error("Too few groups.");
+    if (Math.min(audit.eligibleBenign, audit.eligiblePhishing) < offset + size) throw new Error("Too few groups.");
     const sample = [pools.benign, pools.phishing].flatMap(pool =>
-        pool.sort(order).slice(0, size).map(({ label, url }) => ({ label, url })));
+        pool.sort(order).slice(offset, offset + size).map(({ label, url }) => ({ label, url })));
     return { sample, audit };
 }
 

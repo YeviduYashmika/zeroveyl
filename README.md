@@ -49,6 +49,19 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 4.7 experiments
+
+In the lab, scroll to **Compare address patterns**. Choose **Numbered server** or **Routine sign-in**, then compare **Brand and action** and **External return**. The extra patterns appear below the existing findings. They do not affect the popup or the risk score.
+
+To study them offline, follow the [dataset instructions](docs/external-evaluation.md) and run this in PowerShell with the unmodified CSV.
+
+```powershell
+$csv = "$HOME\Downloads\PhiUSIIL_Phishing_URL_Dataset.csv"
+npm run study:features -- "$csv"
+```
+
+The [development study](docs/address-features.md) uses separate domain groups and prints aggregate counts. No file is generated.
+
 #### Compare fictional registration dates
 
 Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and click **Analyze URL** each time. The lab makes no registry requests. These scenarios say nothing about the actual age or ownership of that name.

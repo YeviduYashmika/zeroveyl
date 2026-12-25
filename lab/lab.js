@@ -1,5 +1,6 @@
 // Zeroveyl - Controlled Security Laboratory
 
+import { addressFeatures, featureText } from "../detection/addressFeatures.js";
 import { applyDomainAge } from "../detection/domainAge.js";
 import { assessWebsite } from "../detection/assessWebsite.js";
 import { listMessages, parseList } from "../intel/phishtank.js";
@@ -92,6 +93,33 @@ function addText(tag, content, className = "") {
     return element;
 }
 
+function showFeatures(address) {
+    const flags = addressFeatures(address);
+    const panel = addText("section", "", "study");
+    const title = document.createElement("h3");
+    title.textContent = "Phase 4.7 · Experimental patterns";
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = flags === null
+        ? "Preview skipped. Use a short web address without embedded credentials."
+        : "These patterns do not change the verdict. They can appear on legitimate sites.";
+    panel.append(title, note);
+    if (flags === null) return;
+    if (!flags.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "None of the experimental patterns matched.";
+        panel.append(empty);
+        return;
+    }
+    const list = document.createElement("ul");
+    for (const key of flags) {
+        const item = document.createElement("li");
+        item.textContent = featureText[key];
+        list.append(item);
+    }
+    panel.append(list);
+}
+
 let latestRequest = 0;
 
 async function runAnalysis() {
@@ -100,9 +128,10 @@ async function runAnalysis() {
 
     try {
 
+        const address = input.value.trim();
         const selected = document.getElementById("simulated-age").value;
         const { analysis, assessment: local, listStatus } =
-            await assessWebsite(input.value.trim(), simulatedBucket);
+            await assessWebsite(address, simulatedBucket);
         if (request !== latestRequest) return;
 
         const days = selected && analysis.domainInfo?.registrableDomain ? Number(selected) : null;
@@ -179,6 +208,7 @@ async function runAnalysis() {
                     : "No suspicious indicators detected."
             );
 
+            showFeatures(address);
             return;
         }
 
@@ -194,6 +224,7 @@ async function runAnalysis() {
         }
 
         result.appendChild(list);
+        showFeatures(address);
 
     } catch {
         if (request !== latestRequest) return;
@@ -205,21 +236,47 @@ async function runAnalysis() {
     }
 }
 
-for (const scenario of TEST_CASES) {
+const studyPresets = document.getElementById("study-presets");
+const STUDY_CASES = [
+    { name: "Numbered server", url: "https://node-123456.example.test/status" },
+    { name: "Mixed label", url: "https://a1b2c3d4.example.test/" },
+    { name: "Brand and action", url: "https://paypal.example.test/verify" },
+    { name: "Encoded path", url: "https://example.test/%76erify" },
+    { name: "Routine sign-in", url: "https://accounts.example.test/sign-in?next=/dashboard" },
+    { name: "HTTP return", url: "https://example.test/?next=http://example.test/home" },
+    { name: "Segmented label", url: "https://news-and-events-today.example.test/" },
+    { name: "Account host", url: "https://account.example.test/" },
+    { name: "External return", url: "https://example.test/login?next=https%3A%2F%2Fshop.test%2F" }
+];
+
+// Both groups share one URL field and one active scenario.
+let selectedPreset = null;
+
+function selectPreset(button) {
+    selectedPreset?.setAttribute("aria-pressed", "false");
+    selectedPreset = button;
+    selectedPreset?.setAttribute("aria-pressed", "true");
+}
+
+input.addEventListener("input", () => selectPreset(null));
+
+for (const scenario of [...TEST_CASES, ...STUDY_CASES]) {
 
     const button = document.createElement("button");
 
     button.textContent = scenario.name;
     button.className = "preset";
+    button.setAttribute("aria-pressed", "false");
 
     button.addEventListener("click", () => {
 
+        selectPreset(button);
         input.value = scenario.url;
 
         runAnalysis();
     });
 
-    presets.appendChild(button);
+    (STUDY_CASES.includes(scenario) ? studyPresets : presets).appendChild(button);
 }
 
 document.getElementById("analyze-button")
