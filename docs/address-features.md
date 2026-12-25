@@ -1,6 +1,6 @@
 # Phase 4.7 · Address patterns
 
-Can a URL reveal clues missing from a Low Risk verdict? The lab and the development command use the same nine descriptive checks. The extension keeps its existing decisions, permissions and version. No listed page or redirect target is visited.
+Can a URL reveal clues missing from a Low Risk verdict? The lab and the development command use the same nine descriptive checks. This page records the Phase 4.7 baseline. See [Phase 4.8](correlation.md) for the combinations now used by the extension. The feature table still uses the original Low Risk count. No listed page or redirect target is visited.
 
 ## What each key measures
 

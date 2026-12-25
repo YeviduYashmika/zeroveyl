@@ -1,4 +1,4 @@
-// Descriptive features for offline study. No scores, network access or raw values.
+// Shared pattern checks. Query targets are only examined in the offline study and lab.
 import { TRUSTED_BRANDS } from "../data/trustedBrands.js";
 import { extractDomainInfo, isOfficialDomain } from "../utils/domainUtils.js";
 
@@ -25,18 +25,33 @@ function hasAction(tokens) {
         ((t === "sign" || t === "log") && tokens[i + 1] === "in"));
 }
 
-function pathFeatures(path, flags) {
-    const before = hasAction(words(path));
+export function decodePath(path) {
     let decoded = path;
     for (let pass = 0; pass < 2 && decoded.includes("%"); pass++) {
         // Only decode ASCII bytes. A malformed escape cannot erase other evidence.
         decoded = decoded.replace(/%([0-7][a-f0-9])/gi,
             (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     }
-    if (before || hasAction(words(decoded))) {
+    return decoded;
+}
+
+function pathFeatures(path, flags) {
+    const before = hasAction(words(path));
+    if (before || hasAction(words(decodePath(path)))) {
         flags.add("pathAction");
         if (!before) flags.add("encodedAction");
     }
+}
+
+export function labelPatterns(label, flags = new Set()) {
+    if (!label || label.startsWith("xn--")) return flags;
+    const digits = (label.match(/[0-9]/g) || []).length;
+    if (digits >= 5 && digits * 2 >= label.length) flags.add("digitHeavy");
+    if ((label.match(/[a-z](?=[0-9])|[0-9](?=[a-z])/g) || []).length >= 5) {
+        flags.add("alternating");
+    }
+    if ((label.match(/[a-z0-9]-(?=[a-z0-9])/g) || []).length >= 3) flags.add("segmented");
+    return flags;
 }
 
 function hostFeatures(info, flags) {
@@ -45,14 +60,7 @@ function hostFeatures(info, flags) {
     // the ASCII encoding of an internationalized label as random-looking text.
     const labels = [...info.subdomain.split("."), info.domainName]
         .filter(label => label && !label.startsWith("xn--"));
-    for (const label of labels) {
-        const digits = (label.match(/[0-9]/g) || []).length;
-        if (digits >= 5 && digits * 2 >= label.length) flags.add("digitHeavy");
-        if ((label.match(/[a-z](?=[0-9])|[0-9](?=[a-z])/g) || []).length >= 5) {
-            flags.add("alternating");
-        }
-        if ((label.match(/[a-z0-9]-(?=[a-z0-9])/g) || []).length >= 3) flags.add("segmented");
-    }
+    for (const label of labels) labelPatterns(label, flags);
     const tokens = labels.flatMap(words);
     if (hasAction(tokens)) flags.add("hostAction");
     if ((flags.has("hostAction") || flags.has("pathAction")) &&

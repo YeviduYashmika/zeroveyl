@@ -1,6 +1,6 @@
 # Independent URL labels for the Phase 4.5 baseline
 
-This offline experiment evaluates only Zeroveyl's URL and domain rules at commit `b3ffa95`. It excludes the imported list, RDAP and page contents. The rules first saw the selected sample after the Phase 4.5 commit. Once results have been inspected, use this set for regression comparisons and reserve fresh, nonoverlapping data for claims about new changes.
+The original baseline used the rules at `b3ffa95`, unchanged through Phase 4.7. The current command evaluates those rules and [Phase 4.8](correlation.md) on the same addresses. The results below describe the original run. It excludes the imported list, RDAP and page contents. The rules first saw the selected sample after the Phase 4.5 commit. Once results have been inspected, use this set for regression comparisons and reserve fresh, nonoverlapping data for claims about new changes.
 
 ## Run on Windows
 

@@ -1,5 +1,6 @@
 // Zeroveyl - Central Analysis Engine
 
+import { correlateAddress } from "./correlation.js";
 import { analyzeURL } from "./urlAnalyzer.js";
 import { analyzeDomain } from "./domainAnalyzer.js";
 
@@ -10,6 +11,11 @@ const SEVERITY_PRIORITY = {
 };
 
 export function analyzeWebsite(inputURL) {
+    return correlateAddress(inputURL, analyzeBaseline(inputURL));
+}
+
+// Keep the Phase 4.7 rules available for paired, offline comparisons.
+export function analyzeBaseline(inputURL) {
 
     // Phase 2 - URL analysis
     const urlAnalysis = analyzeURL(inputURL);

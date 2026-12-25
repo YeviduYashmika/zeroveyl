@@ -93,21 +93,23 @@ function addText(tag, content, className = "") {
     return element;
 }
 
-function showFeatures(address) {
+function showFeatures(address, analysis) {
     const flags = addressFeatures(address);
     const panel = addText("section", "", "study");
     const title = document.createElement("h3");
-    title.textContent = "Phase 4.7 · Experimental patterns";
+    title.textContent = "Phase 4.8 · Address patterns";
     const note = document.createElement("p");
     note.className = "muted";
     note.textContent = flags === null
         ? "Preview skipped. Use a short web address without embedded credentials."
-        : "These patterns do not change the verdict. They can appear on legitimate sites.";
+        : analysis.correlation
+            ? "A combination raised the local verdict from Low Risk to Suspicious. See Security Findings above."
+            : "No extra warning from pattern combinations. Individual clues can appear on legitimate sites.";
     panel.append(title, note);
     if (flags === null) return;
     if (!flags.length) {
         const empty = document.createElement("p");
-        empty.textContent = "None of the experimental patterns matched.";
+        empty.textContent = "None of these patterns matched.";
         panel.append(empty);
         return;
     }
@@ -208,7 +210,7 @@ async function runAnalysis() {
                     : "No suspicious indicators detected."
             );
 
-            showFeatures(address);
+            showFeatures(address, analysis);
             return;
         }
 
@@ -224,7 +226,7 @@ async function runAnalysis() {
         }
 
         result.appendChild(list);
-        showFeatures(address);
+        showFeatures(address, analysis);
 
     } catch {
         if (request !== latestRequest) return;
@@ -238,6 +240,10 @@ async function runAnalysis() {
 
 const studyPresets = document.getElementById("study-presets");
 const STUDY_CASES = [
+    { name: "Mixed domain", url: "https://a1b2c3.test/" },
+    { name: "Mixed domain and login", url: "https://a1b2c3.test/login" },
+    { name: "HTTP sign-in", url: "http://example.test/login" },
+    { name: "Segmented account", url: "https://verify-my-access-now.test/verify" },
     { name: "Numbered server", url: "https://node-123456.example.test/status" },
     { name: "Mixed label", url: "https://a1b2c3d4.example.test/" },
     { name: "Brand and action", url: "https://paypal.example.test/verify" },
@@ -258,7 +264,11 @@ function selectPreset(button) {
     selectedPreset?.setAttribute("aria-pressed", "true");
 }
 
-input.addEventListener("input", () => selectPreset(null));
+input.addEventListener("input", () => {
+    selectPreset(null);
+    latestRequest++;
+    result.textContent = "Choose Analyze URL to check the edited address.";
+});
 
 for (const scenario of [...TEST_CASES, ...STUDY_CASES]) {
 

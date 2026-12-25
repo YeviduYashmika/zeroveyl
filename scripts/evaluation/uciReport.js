@@ -2,8 +2,9 @@
 export const rate = value => value === null ? "N/A" : (value * 100).toFixed(2) + "%";
 const count = n => Number(n).toLocaleString("en-US");
 
-export function renderUci({ metrics: m, signals, audit: a, slices, csvDigest }) {
+export function renderUci({ metrics: m, baseline, added = {}, signals, audit: a, slices, csvDigest }) {
     const warnings = m.tp + m.fp;
+    const httpAdded = added.HTTP_ACCOUNT_ACTION?.phishing ?? 0;
     const row = (label, data) => `<tr><th scope="row">${label}</th>${data.map(n => `<td>${count(n)}</td>`).join("")}</tr>`;
     const bars = signals.phishing.map((n, i) =>
         `<div class="bar"><span>${["No findings", "One finding", "Two or more"][i]}</span>
@@ -33,7 +34,7 @@ a{color:var(--cyan)}footer{font-size:14px}details{margin-top:20px}summary{cursor
 @media print{:root{color-scheme:light;--ink:#172138;--bg:white;--panel:white;--muted:#364763;--line:#d7dde5;--cyan:#006777;--warn:#9a3a00}main{width:100%;margin:auto}section{break-inside:avoid}body{font-size:12px}a{color:#006777}}
 </style></head>
 <body><main><header><b>ZERO<span class="accent">VEYL</span></b><span>External evaluation &nbsp; / &nbsp; UCI PhiUSIIL</span></header>
-<div class="label">Offline · URL and domain rules · 10,000 addresses</div>
+<div class="label">Phase 4.8 · URL and domain rules · 10,000 addresses</div>
 <h1>Warnings on ${count(m.tp)} of 5,000 phishing examples</h1>
 <p>This historical sample gives equal weight to phishing and legitimate URLs. The detector received the address alone. No listed site was visited. Phishing lists, page content and registry lookups were excluded.</p>
 <div class="metrics">
@@ -41,12 +42,18 @@ a{color:var(--cyan)}footer{font-size:14px}details{margin-top:20px}summary{cursor
 <article>False positive rate<b>${rate(m.falsePositiveRate)}</b><small>${count(m.fp)} warnings on 5,000 legitimate URLs</small></article>
 <article>Sample accuracy<b>${rate(m.accuracy)}</b><small>Always choosing Low Risk would score 50%</small></article>
 </div>
+${baseline ? `<section><h2>Same addresses, two versions</h2>
+<div class="scroll"><table><thead><tr><th>Rules</th><th>Phishing warnings</th><th>Missed</th><th>False alarms</th></tr></thead>
+<tbody>${row("4.7",[baseline.tp,baseline.fn,baseline.fp])}${row("4.8",[m.tp,m.fn,m.fp])}</tbody></table></div>
+<p>Recall changed from <b>${rate(baseline.recall)}</b> to <b>${rate(m.recall)}</b>. Of ${count(m.tp - baseline.tp)} additional warnings on phishing examples, ${count(httpAdded)} came from unencrypted HTTP addresses with an account action.</p>
+<p>The legitimate sample has no HTTP sign-ins. It cannot measure false alarms for that rule. An unencrypted connection is a security concern, even on a legitimate site.</p>
+<p>This sample has been examined before. It measures changes on known cases. A fresh evaluation is still needed.</p></section>` : ""}
 <section><h2>How the decisions break down</h2>
 <div class="scroll"><table><thead><tr><th>UCI label</th><th>Warning</th><th>Low Risk</th><th>Total</th></tr></thead>
 <tbody>${row("Phishing",[m.tp,m.fn,5000])}${row("Legitimate",[m.fp,m.tn,5000])}</tbody></table></div>
 <p>Suspicious and High Risk count as warnings. ${count(m.unknown)} unknown cases were excluded from the rates. Precision was ${rate(m.precision)} across ${count(warnings)} warnings. The sample's class balance and small number of alerts limit what precision can tell us about everyday browsing.</p></section>
 <section><h2>How many clues did the rules find?</h2>
-<p>Each bar counts phishing examples by the number of findings before the warning threshold was applied.</p>
+<p>Each bar counts phishing examples by the number of findings after overlapping clues were combined.</p>
 ${bars}
 <p>A lower threshold could flag more weak signals, but it cannot help cases with zero findings. Test additional evidence on a separate development set and monitor false alarms.</p></section>
 <section><h2>What this sample can tell us</h2>

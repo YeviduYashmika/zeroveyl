@@ -2,9 +2,7 @@
 import { createHash } from "node:crypto";
 import { extractDomainInfo } from "../../utils/domainUtils.js";
 import { scenarios } from "./cases.js";
-import { validateRows, summarize } from "./metrics.js";
-import { analyzeWebsite } from "../../detection/analysisEngine.js";
-import { classifyRisk } from "../../detection/riskEngine.js";
+import { compareRules, summarize } from "./metrics.js";
 
 export const csvBytes = 56_854_345;
 export const csvDigest = "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6";
@@ -90,14 +88,12 @@ export function evaluateCsv(bytes) {
     const { sample, audit } = selectSample(records(bytes));
     if (audit.benign !== 134850 || audit.phishing !== 100945) throw new Error("Unexpected UCI label counts.");
     // Only these 10,000 addresses reach the detector. No list or RDAP calls.
-    validateRows(sample);
     const signals = { phishing: [0, 0, 0], benign: [0, 0, 0] };
-    const predictions = sample.map(({ url, label }) => {
-        const analysis = analyzeWebsite(url);
-        signals[label][Math.min(analysis.findings.length, 2)]++;
-        return { label, level: classifyRisk(analysis).level };
+    const predictions = [];
+    const { baseline, current: metrics, added } = compareRules(sample, (label, level, count) => {
+        signals[label][Math.min(count, 2)]++;
+        predictions.push({ label, level });
     });
-    const metrics = summarize(predictions);
     const slices = {};
     for (const [name, test] of [
         ["HTTP", u => u.protocol === "http:"],
@@ -107,5 +103,5 @@ export function evaluateCsv(bytes) {
     ]) {
         slices[name] = summarize(predictions.filter((_, i) => test(new URL(sample[i].url))));
     }
-    return { dataset: "UCI PhiUSIIL 967", protocol: "zeroveyl-uci-v1", csvDigest, audit, metrics, slices, signals };
+    return { dataset: "UCI PhiUSIIL 967", protocol: "zeroveyl-uci-v1", csvDigest, audit, baseline, metrics, added, slices, signals };
 }

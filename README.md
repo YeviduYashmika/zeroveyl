@@ -49,9 +49,9 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
-#### Phase 4.7 experiments
+#### Phase 4.8 · Combined warnings
 
-In the lab, scroll to **Compare address patterns**. Choose **Numbered server** or **Routine sign-in**, then compare **Brand and action** and **External return**. The extra patterns appear below the existing findings. They do not affect the popup or the risk score.
+In the lab, select **No age information**. Compare **Mixed domain** (Low Risk) with **Mixed domain and login** (Suspicious). **Brand and action** and **HTTP sign-in** now warn. **Numbered server**, **External return** and **Encoded path** remain Low Risk on their own. The lab and popup use the same [combination rules](docs/correlation.md). A Low Risk result cannot establish that a page is safe.
 
 To study them offline, follow the [dataset instructions](docs/external-evaluation.md) and run this in PowerShell with the unmodified CSV.
 
@@ -60,7 +60,7 @@ $csv = "$HOME\Downloads\PhiUSIIL_Phishing_URL_Dataset.csv"
 npm run study:features -- "$csv"
 ```
 
-The [development study](docs/address-features.md) uses separate domain groups and prints aggregate counts. No file is generated.
+The [development study](docs/address-features.md) uses separate domain groups and prints aggregate counts for both rule versions. No file is generated.
 
 #### Compare fictional registration dates
 
@@ -79,7 +79,7 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 1. Run `npm run build` to generate the extension in `dist`.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
-4. Open the popup on a web page. Without an imported list it uses the Phase 3 rules alone.
+4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
 ### Optional domain age
 
@@ -202,7 +202,7 @@ Expand **Review individual cases** in the demo report to see the case numbers. C
 
 #### Reproduce the external benchmark
 
-The URL and domain rules at `b3ffa95` warned on 22 of 5,000 phishing examples in a balanced 10,000-address sample from UCI PhiUSIIL. The result highlights limited coverage outside the teaching scenarios. See the [external evaluation](docs/external-evaluation.md) for the protocol, limitations and Windows instructions.
+The URL and domain rules at `b3ffa95` warned on 22 of 5,000 phishing examples in a balanced 10,000-address sample from UCI PhiUSIIL. Phase 4.8 raised that count to 27 on the same sample. All five new warnings concern HTTP account paths. Coverage remains very limited. See the [external evaluation](docs/external-evaluation.md) for the protocol, limitations and Windows instructions.
 
 #### Optional independent labels
 

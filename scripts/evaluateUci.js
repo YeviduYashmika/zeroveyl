@@ -23,10 +23,14 @@ async function run() {
     await writeFile(new URL("uci.html", output), renderUci(report));
     const m = report.metrics;
     console.log("UCI PhiUSIIL | Frozen sample | URL and domain rules only");
+    console.log("Phase 4.7 warnings | Phishing", report.baseline.tp, "| Benign", report.baseline.fp);
+    console.log("Phase 4.8 results");
     console.log("Phishing warnings", m.tp, "of 5000 | Missed", m.fn);
     console.log("Benign warnings", m.fp, "of 5000 | Unknown", m.unknown);
     console.log("Recall", rate(m.recall), "| False positive rate", rate(m.falsePositiveRate),
         "| Balanced sample accuracy", rate(m.accuracy));
+    console.log("New warnings by reason");
+    console.table(report.added);
     console.log("Open reports/uci.html for limitations and sampling details.");
 }
 

@@ -1,5 +1,7 @@
 // Zeroveyl - Threat Classification Engine
 
+export const WARNING_SCORE = 30;
+
 export function classifyRisk(analysis, listStatus = "skipped") {
 
     // Handle unavailable or incomplete analysis
@@ -59,7 +61,16 @@ export function classifyRisk(analysis, listStatus = "skipped") {
     }
 
     // Suspicious classification
-    if (riskScore >= 30) {
+    if (riskScore >= WARNING_SCORE) {
+        if (analysis.correlation === "HTTP_ACCOUNT_ACTION") {
+            return {
+                level: "suspicious",
+                verdict: "Suspicious",
+                description: "This looks like an account page over an unencrypted connection.",
+                recommendation: "Do not enter credentials here. Use a trusted HTTPS address.",
+                findings
+            };
+        }
 
         return {
             level: "suspicious",
@@ -92,10 +103,10 @@ export function classifyRisk(analysis, listStatus = "skipped") {
         verdict: "Low Risk",
 
         description:
-            "No strong phishing indicators detected by local analysis.",
+            "The address checks found no strong warning. Page content was not checked.",
 
         recommendation:
-            "Browse with normal caution. Website safety is not guaranteed.",
+            "Verify the domain before signing in or sharing sensitive information.",
 
         findings
     };

@@ -1,4 +1,5 @@
-import { analyzeWebsite } from "../../detection/analysisEngine.js";
+import { analyzeWebsite, analyzeBaseline } from "../../detection/analysisEngine.js";
+import { correlateAddress } from "../../detection/correlation.js";
 import { classifyRisk } from "../../detection/riskEngine.js";
 
 // Reject duplicates instead of letting repetitions change the measured rates.
@@ -56,6 +57,30 @@ export function summarize(results) {
         falseNegativeRate: ratio(fn, tp + fn),
         f1: ratio(2 * tp, 2 * tp + fp + fn)
     };
+}
+
+// Use the same rows for both engines. Keep labels and verdicts only.
+export function compareRules(rows, observe = () => {}) {
+    validateRows(rows);
+    const before = [], after = [];
+    const added = {};
+    for (const { url, label } of rows) {
+        const base = analyzeBaseline(url);
+        const oldLevel = classifyRisk(base).level;
+        const analysis = correlateAddress(url, base);
+        const level = classifyRisk(analysis).level;
+        if (oldLevel !== level && (oldLevel !== "low" || level !== "suspicious")) {
+            throw new Error("Unexpected change to an existing verdict.");
+        }
+        if (oldLevel !== level) {
+            const counts = added[analysis.correlation] ??= { phishing: 0, benign: 0 };
+            counts[label]++;
+        }
+        observe(label, level, analysis.findings.length);
+        before.push({ label, level: oldLevel });
+        after.push({ label, level });
+    }
+    return { baseline: summarize(before), current: summarize(after), added };
 }
 
 // For private input expose only aggregate counts. Demo identifiers map back

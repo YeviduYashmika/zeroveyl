@@ -28,6 +28,7 @@ export function extractDomainInfo(inputURL) {
             domainName: parsed.domainWithoutSuffix || null,
             subdomain: parsed.subdomain || "",
             isIP: parsed.isIp === true,
+            isPrivateSuffix: parsed.isPrivate === true,
             isIDN: hostname.split(".").some(
                 label => label.startsWith("xn--")
             ),

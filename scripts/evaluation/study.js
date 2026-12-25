@@ -1,14 +1,14 @@
 import { addressFeatures, featureText } from "../../detection/addressFeatures.js";
-import { analyzeWebsite } from "../../detection/analysisEngine.js";
+import { analyzeBaseline } from "../../detection/analysisEngine.js";
 import { classifyRisk } from "../../detection/riskEngine.js";
-import { validateRows } from "./metrics.js";
+import { compareRules, validateRows } from "./metrics.js";
 import { records, selectSample } from "./uci.js";
 
 export function studyCsv(bytes) {
     // Same source and ordering as the baseline. Reserve ranks 1–5000 per
     // class for regression. Study ranks 5001–7500 without touching later ranks.
     const { sample } = selectSample(records(bytes), 2500, 5000);
-    return studyRows(sample);
+    return { ...studyRows(sample), comparison: compareRules(sample) };
 }
 
 export function studyRows(rows) {
@@ -27,7 +27,7 @@ export function studyRows(rows) {
         if (!flags) { skipped[label]++; continue; }
         if (!flags.length) continue;
         any[label]++;
-        if (classifyRisk(analyzeWebsite(url)).level === "low") lowWithFeature[label]++;
+        if (classifyRisk(analyzeBaseline(url)).level === "low") lowWithFeature[label]++;
         for (const key of flags) features[key][label]++;
     }
     return { total, rootHttps, skipped, features, any, lowWithFeature };
