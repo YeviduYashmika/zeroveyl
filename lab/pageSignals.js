@@ -58,7 +58,6 @@ export function assessSignals(message, request, route) {
     if (!category(messages, message) || !category(requests, request) || !category(routes, route)) {
         return { result: "incomplete" };
     }
-    const pressure = pressureOf(messages[message][1]);
     const [, host, action] = routes[route];
     const form = inspectForm({
         page: "https://" + host + "/login", action, method: "POST",
@@ -67,7 +66,13 @@ export function assessSignals(message, request, route) {
     });
     // Phase 5.3 already includes the Phase 5.2 provider agreement.
     // Don't count a domain mismatch a second time as an external recipient.
-    const identity = form.identity.status;
+    return interpretSignals(message, request, form.identity.status);
+}
+
+// Both labs derive this status from the same simulated form, including its actual method.
+export function interpretSignals(message, request, identity) {
+    if (!category(messages, message) || !category(requests, request)) return { result: "incomplete" };
+    const pressure = pressureOf(messages[message][1]);
     const unexpected = ["page-mismatch", "both-mismatch", "recipient-mismatch"].includes(identity);
     const sensitive = request === "password" || request === "code";
     const pressured = pressure === "urgent" || pressure === "lockout";

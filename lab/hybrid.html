@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Hybrid evidence lab · Zeroveyl</title>
+    <style>
+        :root { color-scheme: dark; --line: #2e435c; --muted: #b5c7df; --cyan: #5de5e9; --amber: #ffc180 }
+        * { box-sizing: border-box }
+        body { margin: 0; background: radial-gradient(ellipse at 85% 0, #102537, #080f1e 56%);
+            min-height: 100vh; color: #edf5ff; font: 16px/1.5 system-ui, sans-serif }
+        main { width: min(1140px, 93%); margin: auto; padding: 24px 0 34px }
+        header, .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+        header { border-bottom: 1px solid var(--line); padding-bottom: 17px }
+        header strong { font-size: 20px; letter-spacing: .11em }
+        a, header span, .tag { color: var(--cyan) }
+        a { font-size: 14px; text-underline-offset: 4px }
+        .tag, dt, .steps span { font: bold 12px/1.4 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase }
+        h1, h2, h3, p, dl, dd { margin: 0 }
+        h1 { font-size: clamp(32px,5vw,46px); line-height: 1.15; letter-spacing: -.04em; margin: 7px 0 }
+        h2 { font-size: 20px; letter-spacing: -.02em }
+        p, footer, dt, .steps span { color: var(--muted) }
+        .intro { margin: 24px 0 19px }
+        .options { display: flex; flex-wrap: wrap; gap: 7px }
+        button { background: #1b2c45; color: inherit; border: 1px solid #354d69; border-radius: 8px;
+            padding: 9px 11px; font: 600 14px/1.35 system-ui, sans-serif; cursor: pointer }
+        button:hover { border-color: #8dafcf }
+        button[aria-pressed=true] { color: #a3faff; border-color: var(--cyan); background: #0e3a48 }
+        :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px }
+        .grid { display: grid; grid-template-columns: 4fr 5fr; gap: 18px; margin: 21px 0 17px }
+        section { min-width: 0; padding: 22px; border-radius: 16px; background: #111e32; border: 1px solid var(--line) }
+        .bar { border-bottom: 1px solid var(--line); padding-bottom: 14px }
+        h3 { font-size: 15px; margin: 15px 0 8px }
+        #sample, .steps { background: #0a1526; padding: 13px 15px; border-radius: 10px; margin-top: 16px }
+        #sample { color: #deeafc; font-size: 15px }
+        .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+        .steps div + div { border-left: 1px solid var(--line); padding-left: 16px }
+        .steps b { display: block; font-size: 18px; margin-top: 3px }
+        #decision { --tone: var(--cyan); background: #0a2831; border-radius: 10px; border-left: 3px solid var(--tone);
+            padding: 15px; margin-top: 10px }
+        #decision[data-tone=stop] { --tone: #ffac9d; background: #301e2a }
+        #decision[data-tone=review] { --tone: var(--amber); background: #2b2429 }
+        #decision[data-tone=unknown] { --tone: #d4c4ff; background: #221f36 }
+        #decision .tag, #title { color: var(--tone) }
+        #title { font-size: 25px; letter-spacing: -.03em; line-height: 1.25; margin: 4px 0 6px }
+        #advice, dd { font-size: 15px; color: #e2edff }
+        dt { margin: 14px 0 4px }
+        dd { overflow-wrap: anywhere }
+        code { display: block; color: #a8e1fa; font-size: 14px; overflow-wrap: anywhere }
+        footer { max-width: 106ch; font-size: 14px }
+        @media (max-width: 830px) {
+            .grid { grid-template-columns: minmax(0, 1fr) }
+            section { padding: 16px }
+            #examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+            button { font-size: 13px; padding: 9px }
+            .steps { gap: 8px; padding: 12px }
+            .steps b { font-size: 16px }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <strong>ZERO<span>VEYL</span></strong>
+        <a href="signals.html">← Page security lab</a>
+    </header>
+    <div class="intro">
+        <div class="tag">Phase 5.5 &nbsp; / &nbsp; Offline simulation</div>
+        <h1>Hybrid evidence lab</h1>
+        <p>Keep the address the same. Change who receives a password and see which warning appears.</p>
+    </div>
+    <div class="options" role="group" id="examples" aria-label="Try a scenario"></div>
+    <div class="grid">
+        <section>
+            <div class="bar"><h2>Portal Desk sign-in</h2><span class="tag">Fictional page</span></div>
+            <h3 id="path-label">Page and form</h3>
+            <div class="options" role="group" id="path" aria-labelledby="path-label"></div>
+            <h3 id="prompt-label">Page request</h3>
+            <div class="options" role="group" id="prompt" aria-labelledby="prompt-label"></div>
+            <p id="sample"></p>
+            <h3 id="mode-label">Demo list</h3>
+            <div class="options" role="group" id="mode" aria-labelledby="mode-label"></div>
+            <dl>
+                <dt>Page</dt><dd><code id="page"></code></dd>
+                <dt>Submission</dt><dd><code id="target"></code></dd>
+                <dt>List entry</dt><dd><code id="entry"></code></dd>
+            </dl>
+        </section>
+        <section id="report" aria-live="polite" aria-atomic="true">
+            <div class="bar"><h2 id="case">Comparison</h2><span class="tag">Evidence</span></div>
+            <div class="steps">
+                <div><span>01 · URL &amp; domain</span><b id="address">—</b></div>
+                <div><span>02 · Add demo list</span><b id="with-list">—</b></div>
+            </div>
+            <div id="decision">
+                <div class="tag">03 · Include page and form</div>
+                <h3 id="title">Waiting for the lab</h3>
+                <p id="advice">Run npm run build:lab, then open this file in Chrome.</p>
+            </div>
+            <dl>
+                <dt>Address evidence</dt><dd id="domain"></dd>
+                <dt>Exact URL check</dt><dd id="list"></dd>
+                <dt>Identity and recipient</dt><dd id="identity"></dd>
+                <dt>Request and delivery</dt><dd id="request"></dd>
+            </dl>
+        </section>
+    </div>
+    <footer>
+        The lab uses fictional pages and a temporary list. No credentials are entered or submitted.
+        The extension’s verdict stays unchanged. A quiet result cannot prove a site is safe.
+    </footer>
+</main>
+<script src="hybrid.bundle.js"></script>
+</body>
+</html>

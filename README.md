@@ -49,6 +49,14 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.5 · Hybrid evidence correlation
+
+After building the laboratories, run `Start-Process .\lab\hybrid.html`.
+Compare **Unexpected recipient** with **Routine login**. The page URL stays the same.
+Then select **Listed login** and **Other path** to see how an exact URL match works.
+The [hybrid lab](docs/hybrid-evidence.md) uses fictional sign-ins and an in-memory demo list.
+It never reads an open tab or the extension's list. Popup verdicts stay unchanged.
+
 #### Phase 5.4 · Page security indicators
 
 After building the lab, open **Page security lab** or run `Start-Process .\lab\signals.html`.
