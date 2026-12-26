@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Login form lab · Zeroveyl</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --ink: #eff6ff;
+            --sub: #b4c5dc;
+            --sea: #5ce1ec;
+            --line: #2a3d56;
+            --panel: #111e32;
+        }
+        * { box-sizing: border-box }
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at 75% 0, #112639, transparent 52%), #080f1e;
+            min-height: 100vh;
+            color: var(--ink);
+            font: 16px/1.55 system-ui, sans-serif;
+        }
+        main { width: min(1120px, 92%); margin: auto; padding: 24px 0 32px }
+        header, .section-head, .route { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+        header { padding-bottom: 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+        header strong { font-size: 20px; letter-spacing: .1em }
+        a, strong span, .tag { color: var(--sea) }
+        a { text-underline-offset: 4px; font-size: 14px }
+        h1, h2, h3, p { margin: 0 }
+        h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.14; letter-spacing: -.04em; margin: 8px 0 }
+        h2 { font-size: 19px; letter-spacing: -.02em }
+        h3 { font-size: 22px; line-height: 1.25; letter-spacing: -.025em }
+        .tag, .caption { font: bold 12px/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .09em }
+        .intro { margin: 28px 0 24px }
+        p, .caption, footer { color: var(--sub) }
+        .options { display: flex; gap: 7px; flex-wrap: wrap }
+        #examples { margin-top: 12px; gap: 8px }
+        button {
+            color: var(--ink); background: #1b2c43; border: 1px solid #334863; padding: 9px 13px;
+            border-radius: 8px; font: 600 14px/1.4 system-ui, sans-serif; cursor: pointer;
+        }
+        button:hover { border-color: #8caccb }
+        button[aria-pressed="true"] { color: #94f6ff; background: #103848; border-color: var(--sea) }
+        :focus-visible { outline: 3px solid #ffcf80; outline-offset: 3px }
+        .workspace { display: grid; grid-template-columns: 1fr 1.13fr; gap: 16px; margin-top: 22px }
+        .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 17px; padding: 23px }
+        .section-head { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+        .group + .group { margin-top: 16px }
+        .group p { margin-bottom: 7px; font-size: 14px; font-weight: 600 }
+        .group button { padding: 8px 12px }
+        .route { justify-content: start; align-items: stretch; padding: 2px 0 18px }
+        .rail { display: grid; justify-items: center; grid-template-rows: 14px 1fr 14px; padding: 4px 0 7px }
+        .rail i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--sea); background: #173f50 }
+        .rail span { border-left: 1px dashed #6392ac }
+        .route div:last-child { min-width: 0 }
+        code { font: 15px/1.5 ui-monospace, monospace; display: block; overflow-wrap: anywhere; margin-top: 2px }
+        #verb { display: inline-block; margin: 9px 0; padding: 3px 9px; background: #22364f; border-radius: 6px; font: bold 13px/1.5 monospace }
+        #outcome { border-radius: 11px; background: #0c1628; padding: 18px; border-left: 3px solid var(--tone); --tone: #beccdf }
+        #outcome[data-status="warning"] { --tone: #ffbc76; background: #29212a }
+        #outcome[data-status="no-warning"] { --tone: var(--sea) }
+        #outcome[data-status="incomplete"] { --tone: #cebaff }
+        #heading { color: var(--tone) }
+        #findings { padding-left: 19px; margin: 10px 0 0; font-size: 15px }
+        #findings:empty { display: none }
+        li + li { margin-top: 7px }
+        li::marker { color: var(--tone) }
+        #advice { margin-top: 10px; color: #d2deee; font-size: 15px }
+        footer { font-size: 14px; margin-top: 19px; max-width: 98ch }
+        @media (max-width: 870px) {
+            .workspace { grid-template-columns: minmax(0, 1fr) }
+            .panel { padding: 17px }
+            .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px }
+            .group p { min-width: 112px; margin: 0 }
+        }
+        @media (max-width: 500px) {
+            main { padding-top: 15px }
+            .intro { margin: 19px 0 }
+            #examples { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+            button, .group button { padding: 8px; font-size: 13px }
+            .group + .group { margin-top: 12px }
+            code { font-size: 13px }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <strong>ZERO<span>VEYL</span></strong>
+        <a href="lab.html">← Back to URL lab</a>
+    </header>
+    <div class="intro">
+        <div class="tag">Phase 5.1 &nbsp; / &nbsp; Offline simulation</div>
+        <h1>Login form lab</h1>
+        <p>See how a password could be exposed. Choose a fictional form, then change one setting at a time.</p>
+    </div>
+    <section aria-labelledby="examples-title">
+        <h2 id="examples-title">Scenarios</h2>
+        <div id="examples" class="options" role="group" aria-labelledby="examples-title"></div>
+    </section>
+    <div class="workspace">
+        <section class="panel">
+            <div class="section-head"><h2>Form settings</h2><span class="tag">01 / Input</span></div>
+            <div class="group">
+                <p id="fields-label">Field type</p>
+                <div class="options" id="fields" role="group" aria-labelledby="fields-label"></div>
+            </div>
+            <div class="group">
+                <p id="page-label">Page connection</p>
+                <div class="options" id="page" role="group" aria-labelledby="page-label"></div>
+            </div>
+            <div class="group">
+                <p id="target-label">Submission destination</p>
+                <div class="options" id="target" role="group" aria-labelledby="target-label"></div>
+            </div>
+            <div class="group">
+                <p id="method-label">Submission method</p>
+                <div class="options" id="method" role="group" aria-labelledby="method-label"></div>
+            </div>
+        </section>
+        <section class="panel" aria-live="polite" aria-atomic="true">
+            <div class="section-head"><h2 id="case-name">Form analysis</h2><span class="tag">02 / Result</span></div>
+            <div class="route">
+                <div class="rail" aria-hidden="true"><i></i><span></span><i></i></div>
+                <div>
+                    <div class="caption">Page</div><code id="source"></code>
+                    <div id="verb"></div>
+                    <div class="caption">Destination</div><code id="destination"></code>
+                </div>
+            </div>
+            <div id="outcome">
+                <h3 id="heading">Waiting for the lab</h3>
+                <ul id="findings"></ul>
+                <p id="advice">Build the lab with npm run build:lab and open this file in your browser.</p>
+            </div>
+        </section>
+    </div>
+    <footer>
+        This simulation checks only the settings shown. It never asks for credentials, submits a form or visits a site.
+        HTTPS and POST alone cannot establish who operates a page. Your extension verdict stays unchanged.
+    </footer>
+</main>
+<script src="forms.bundle.js"></script>
+</body>
+</html>

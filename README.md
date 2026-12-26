@@ -49,6 +49,14 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.1 · Login form lab
+
+After building the lab, click **Open login form lab** or run `Start-Process .\lab\forms.html`.
+Start with **HTTPS sign-in**, then try **HTTP destination**. The page stays on HTTPS, but the form would send data to HTTP.
+Try **Missing method** to see how GET can expose password data in the URL. Change any setting to compare the results.
+
+This [offline exercise](docs/form-lab.md) uses only fictional settings. It has no credential fields and makes no change to the extension, its permissions or its risk scores.
+
 #### Phase 4.8 · Combined warnings
 
 In the lab, select **No age information**. Compare **Mixed domain** (Low Risk) with **Mixed domain and login** (Suspicious). **Brand and action** and **HTTP sign-in** now warn. **Numbered server**, **External return** and **Encoded path** remain Low Risk on their own. The lab and popup use the same [combination rules](docs/correlation.md). A Low Risk result cannot establish that a page is safe.
