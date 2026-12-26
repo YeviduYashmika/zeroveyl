@@ -49,6 +49,14 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.6 · Security dashboard
+
+Run `Start-Process .\lab\dashboard.html` after building the lab.
+Compare all 192 settings or explore just the ten presets. Select **Low Risk → Stop**
+to find cases where the page adds a warning. Open a case in the hybrid lab to
+change its settings. The [dashboard guide](docs/dashboard.md) explains the counts.
+All cases are fictional and the dashboard never reads browsing history.
+
 #### Phase 5.5 · Hybrid evidence correlation
 
 After building the laboratories, run `Start-Process .\lab\hybrid.html`.

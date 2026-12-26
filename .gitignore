@@ -28,6 +28,7 @@ lab/lab.bundle.js
 lab/forms.bundle.js
 lab/signals.bundle.js
 lab/hybrid.bundle.js
+lab/dashboard.bundle.js
 
 /popup-test/
 
