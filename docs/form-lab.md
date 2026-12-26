@@ -16,10 +16,48 @@ Start-Process .\lab\forms.html
 The existing URL lab links to this page. Neither page needs a server. The separate
 `npm run lab` command starts a loopback test site for the extension popup.
 
+## Phase 5.3 · Check page identity
+
+Look at the page title, heading and hostname on the left. On the right, compare
+the fictional brand record with the two registrable domains. Read the recipient
+and password exposure results separately. A page can submit to its own origin
+over HTTPS and still claim the wrong identity.
+
+| Scenario | What to look for |
+| --- | --- |
+| Matching brand | Both domains match the Portal Desk record, `portal.test`. |
+| Wrong page | A page on `access.test` sends to `portal.test`. The page mismatch remains visible. |
+| Misleading page | The hostname begins with `portal.test` but both domains are `access.test`. |
+| Wrong recipient | The page domain matches Portal Desk but the recipient is on `access.test`. |
+| Brand + provider | The exact lab agreement covers the external route for Portal Desk. |
+| Conflicting claims | The title and heading name different brands. Neither one wins. |
+| Mention only | The help article mentions a brand without claiming to be its sign-in page. |
+| Second brand | Cedar Mail has its own record at `cedar.test`. |
+
+Try **Brand + provider** and change POST to GET. The recipient no longer matches
+the agreement, the password check warns and the preset highlight clears. Switch
+back to POST to restore the preset. Next, choose **Cedar Mail** under **Page text**.
+The route still belongs to the fictional Portal Desk arrangement. It cannot verify
+a Cedar Mail claim.
+
+The lab recognizes two complete phrases per fictional brand, for example
+`Sign in to Portal Desk` and `Portal Desk | Sign in`. It ignores case and normalizes
+whitespace. It checks each supplied string up to 160 characters. Other wording,
+including a generic brand mention, contributes no claim. A missing destination
+leaves a matching page incomplete. An existing page mismatch remains visible.
+
+Only fixed examples supply text. The analyzer returns catalog metadata and
+comparison categories. The brand catalog has no connection to the live extension.
+A domain match cannot establish control, and a mismatch cannot prove phishing.
+No live pages, logos, field values or actual identity providers are inspected.
+
+Expand **More scenarios** for the previous 14 cases. They start with generic page
+text so their original recipient and password checks can be reviewed independently.
+
 ## Phase 5.2 · Compare recipients
 
-Select a preset under **Compare recipients**. The upper result explains who would receive
-the form. The lower result checks how the password would travel. A recipient can
+Select a preset under **Compare recipients**. The recipient result explains who
+would receive the form. The password result checks how it would travel. A recipient can
 need review even when the form uses HTTPS and POST.
 
 | Scenario | Receiving domain | Expected result |

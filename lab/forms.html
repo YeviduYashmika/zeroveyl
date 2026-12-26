@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-    <title>Form destinations · Zeroveyl</title>
+    <title>Page identity · Zeroveyl</title>
     <style>
         :root {
             color-scheme: dark;
@@ -36,7 +36,7 @@
         .intro { margin: 28px 0 24px }
         p, .caption, footer { color: var(--sub) }
         .options { display: flex; gap: 7px; flex-wrap: wrap }
-        #examples, #recipients { margin-top: 9px; gap: 8px }
+        #examples, #recipients, #identities { margin-top: 9px; gap: 8px }
         .scenarios + .scenarios { margin-top: 17px }
         .scenarios h2 { font-size: 16px; color: var(--sub) }
         button {
@@ -59,7 +59,28 @@
         .route div:last-child { min-width: 0 }
         code { font: 15px/1.5 ui-monospace, monospace; display: block; overflow-wrap: anywhere; margin-top: 2px }
         #verb { display: inline-block; margin: 9px 0; padding: 3px 9px; background: #22364f; border-radius: 6px; font: bold 13px/1.5 monospace }
-        #recipient, #outcome { border-radius: 11px; background: #0c1628; padding: 18px; border-left: 3px solid var(--tone); --tone: #beccdf }
+        details { margin-top: 16px }
+        summary { color: var(--sea); cursor: pointer; font-size: 15px; width: fit-content }
+        details .scenarios { margin-top: 14px }
+        #sample { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 13px 15px;
+            border: 1px solid var(--line); background: #0a1526; border-radius: 10px; margin: 12px 0 16px;
+            align-items: baseline; font-size: 15px }
+        #sample span { color: var(--sub); font-size: 13px }
+        #sample strong { overflow-wrap: anywhere }
+        #identity { margin-bottom: 12px }
+        #identity[data-identity="aligned"], #identity[data-identity="provider"] { --tone: var(--sea) }
+        #identity[data-identity$="mismatch"], #identity[data-identity="conflict"] {
+            --tone: #ffbc76; background: #29212a;
+        }
+        #identity[data-identity="incomplete"] { --tone: #cebaff }
+        #identity-title { color: var(--tone) }
+        #identity-detail { margin-top: 8px; color: #d2deee; font-size: 15px }
+        .comparison { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #394355; font-size: 14px }
+        .comparison div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px }
+        .comparison div + div { margin-top: 4px }
+        dt { color: var(--sub) }
+        dd { margin: 0; overflow-wrap: anywhere; font: 600 14px/1.55 ui-monospace, monospace }
+        #identity, #recipient, #outcome { border-radius: 11px; background: #0c1628; padding: 18px; border-left: 3px solid var(--tone); --tone: #beccdf }
         #recipient { --tone: #86d1ff; margin-bottom: 12px }
         #recipient[data-relation="external"], #recipient[data-relation="embedded-domain"] {
             --tone: #ffbc76; background: #29212a;
@@ -86,7 +107,7 @@
         @media (max-width: 500px) {
             main { padding-top: 15px }
             .intro { margin: 19px 0 }
-            #examples, #recipients { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+            #examples, #recipients, #identities { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
             button, .group button { padding: 8px; font-size: 13px }
             .group + .group { margin-top: 12px }
             code { font-size: 13px }
@@ -100,10 +121,16 @@
         <a href="lab.html">← Back to URL lab</a>
     </header>
     <div class="intro">
-        <div class="tag">Phase 5.2 &nbsp; / &nbsp; Offline simulation</div>
+        <div class="tag">Phase 5.3 &nbsp; / &nbsp; Offline simulation</div>
         <h1>Login form lab</h1>
-        <p>Who receives the form? Compare two HTTPS destinations, then change the method to see what happens.</p>
+        <p>Compare the name on a fictional sign-in page with its domain and the site that would receive the form.</p>
     </div>
+    <section class="scenarios" aria-labelledby="identities-title">
+        <h2 id="identities-title">Check page identity</h2>
+        <div id="identities" class="options" role="group" aria-labelledby="identities-title"></div>
+    </section>
+    <details>
+        <summary>More scenarios · recipients and password exposure</summary>
     <section class="scenarios" aria-labelledby="recipients-title">
         <h2 id="recipients-title">Compare recipients</h2>
         <div id="recipients" class="options" role="group" aria-labelledby="recipients-title"></div>
@@ -112,9 +139,22 @@
         <h2 id="examples-title">Check password exposure</h2>
         <div id="examples" class="options" role="group" aria-labelledby="examples-title"></div>
     </section>
+    </details>
     <div class="workspace">
         <section class="panel">
-            <div class="section-head"><h2>Form settings</h2><span class="tag">01 / Input</span></div>
+            <div class="section-head"><h2>Page and form</h2><span class="tag">01 / Input</span></div>
+            <div class="group">
+                <p id="claim-label">Page text</p>
+                <div class="options" id="claim" role="group" aria-labelledby="claim-label"></div>
+            </div>
+            <div id="sample">
+                <span>Title</span><strong id="sample-title"></strong>
+                <span>Heading</span><strong id="sample-heading"></strong>
+            </div>
+            <div class="group">
+                <p id="host-label">Page hostname</p>
+                <div class="options" id="host" role="group" aria-labelledby="host-label"></div>
+            </div>
             <div class="group">
                 <p id="fields-label">Field type</p>
                 <div class="options" id="fields" role="group" aria-labelledby="fields-label"></div>
@@ -134,6 +174,15 @@
         </section>
         <section class="panel" aria-live="polite" aria-atomic="true">
             <div class="section-head"><h2 id="case-name">Form analysis</h2><span class="tag">02 / Result</span></div>
+            <div id="identity">
+                <h3 id="identity-title">Page identity</h3>
+                <p id="identity-detail"></p>
+                <dl class="comparison">
+                    <div><dt>Brand record</dt><dd id="brand-record"></dd></div>
+                    <div><dt>Page domain</dt><dd id="page-domain"></dd></div>
+                    <div><dt>Receiving domain</dt><dd id="target-domain"></dd></div>
+                </dl>
+            </div>
             <div class="route">
                 <div class="rail" aria-hidden="true"><i></i><span></span><i></i></div>
                 <div>
@@ -155,7 +204,7 @@
         </section>
     </div>
     <footer>
-        All domains and agreements here are fictional. This lab checks only the settings shown. It never asks for credentials, submits a form or visits a site.
+        The two brands, domains and sign-in agreements are fictional. This lab checks only the settings shown. It never asks for credentials, submits a form or visits a site.
         HTTPS and POST alone cannot establish who operates a page. Your extension verdict stays unchanged.
     </footer>
 </main>

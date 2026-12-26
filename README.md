@@ -49,9 +49,16 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.3 · Page identity
+
+Build the lab, then click **Open login form lab**. Compare **Matching brand** with **Misleading page**.
+Both forms use HTTPS and send data to their own origin. The second claims a different fictional identity
+from the one suggested by its domain. Try **Brand + provider** and change POST to GET.
+The [lab guide](docs/form-lab.md) explains these checks and the limits of simulated page text.
+
 #### Phase 5.2 · Compare form recipients
 
-In the [login form lab](docs/form-lab.md), select **Expected provider** and then **External site**.
+In the [login form lab](docs/form-lab.md), expand **More scenarios** and select **Expected provider** and then **External site**.
 Both examples use HTTPS and POST. Only the first matches the exercise’s fictional sign-in agreement.
 Select **Misleading host** to see which domain would receive the form.
 The lab separates destination review from transport warnings and leaves the extension unchanged.
@@ -59,7 +66,7 @@ The lab separates destination review from transport warnings and leaves the exte
 #### Phase 5.1 · Login form lab
 
 After building the lab, click **Open login form lab** or run `Start-Process .\lab\forms.html`.
-Start with **HTTPS sign-in**, then try **HTTP destination**. The page stays on HTTPS, but the form would send data to HTTP.
+Under **More scenarios**, start with **HTTPS sign-in**, then try **HTTP destination**. The page stays on HTTPS, but the form would send data to HTTP.
 Try **Missing method** to see how GET can expose password data in the URL. Change any setting to compare the results.
 
 This [offline exercise](docs/form-lab.md) uses only fictional settings. It has no credential fields and makes no change to the extension, its permissions or its risk scores.

@@ -1,3 +1,4 @@
+import { compareIdentity } from "./pageIdentity.js";
 import { compareRecipient } from "./formRecipient.js";
 
 // One fictional native form. No DOM access, field values or network operations.
@@ -47,6 +48,7 @@ export function inspectForm(form) {
     const status = password === false ? "no-password" : warnings.length ? "warning" :
         gaps.length ? "incomplete" : "no-warning";
     const recipient = compareRecipient(page, target, submission, password);
-    return { status, recipient, password, method: submission, omitted, warnings, gaps,
+    const identity = compareIdentity(form?.title, form?.heading, page, target, recipient);
+    return { status, recipient, identity, password, method: submission, omitted, warnings, gaps,
         pageScheme: page?.protocol ?? null, targetScheme: target?.protocol ?? null };
 }
