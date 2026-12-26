@@ -1,3 +1,5 @@
+import { compareRecipient } from "./formRecipient.js";
+
 // One fictional native form. No DOM access, field values or network operations.
 // Only fixture URLs under .test are accepted. Never return the raw input.
 function fixtureURL(text, base) {
@@ -44,6 +46,7 @@ export function inspectForm(form) {
     }
     const status = password === false ? "no-password" : warnings.length ? "warning" :
         gaps.length ? "incomplete" : "no-warning";
-    return { status, password, method: submission, omitted, warnings, gaps,
+    const recipient = compareRecipient(page, target, submission, password);
+    return { status, recipient, password, method: submission, omitted, warnings, gaps,
         pageScheme: page?.protocol ?? null, targetScheme: target?.protocol ?? null };
 }

@@ -1,4 +1,4 @@
-# Phase 5.1 · Login form lab
+# Login form lab
 
 The lab explains how a password might be exposed during a native form submission.
 It uses fictional metadata under the reserved .test suffix. No real page is inspected.
@@ -15,6 +15,41 @@ Start-Process .\lab\forms.html
 
 The existing URL lab links to this page. Neither page needs a server. The separate
 `npm run lab` command starts a loopback test site for the extension popup.
+
+## Phase 5.2 · Compare recipients
+
+Select a preset under **Compare recipients**. The upper result explains who would receive
+the form. The lower result checks how the password would travel. A recipient can
+need review even when the form uses HTTPS and POST.
+
+| Scenario | Receiving domain | Expected result |
+| --- | --- | --- |
+| Sign-in subdomain | `portal.test` | Different host, same domain |
+| Different port | `portal.test` | Same host, different origin |
+| Expected provider | `partner.test` | Expected external provider |
+| External site | `access.test` | Review the external recipient |
+| Misleading host | `access.test` | Misleading destination |
+| External HTTP | `access.test` | Review the external recipient and warn about password exposure |
+
+Compare **Expected provider** with **External site**. Both have no transport warning.
+Only an HTTPS POST from `https://portal.test/login` to `https://id.partner.test/session`
+with a password field matches the fictional agreement. The comparison uses both
+complete URLs after parsing. Switching to GET, changing the source or changing
+the endpoint removes the match. This is a teaching example. It does not describe
+how real single sign-on providers authenticate users.
+
+For **Misleading host**, the receiving hostname is `portal.test.access.test`.
+The page domain is present as complete labels in the destination subdomain.
+The actual registrable domain is `access.test`. A domain mentioned only in a
+path or query does not change the recipient.
+
+An origin consists of a scheme, host and port. Two different hosts may share
+a registrable domain. The lab uses the project's existing domain parser, including
+private suffix handling. The reserved .test suffix models fictional sites only.
+A shared domain cannot establish common control. An external destination alone
+does not establish phishing. Unknown addresses remain unverified.
+
+## Phase 5.1 · Check password exposure
 
 | Scenario | Expected observation |
 | --- | --- |
@@ -47,7 +82,7 @@ requests. Results contain no raw addresses or field values. The browser view use
 the fixed fictional choices to draw the route. This code stays outside the
 extension build and the UCI evaluation.
 
-The analyzer does not evaluate site identity, external recipients, redirects,
+The analyzer does not evaluate real provider relationships, redirects,
 scripted submissions, base elements, submit-button overrides or browser policies.
 HTTPS with POST can still submit secrets to a dishonest recipient. These examples
 cannot measure phishing recall or establish the safety of a website.

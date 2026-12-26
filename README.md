@@ -49,6 +49,13 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.2 · Compare form recipients
+
+In the [login form lab](docs/form-lab.md), select **Expected provider** and then **External site**.
+Both examples use HTTPS and POST. Only the first matches the exercise’s fictional sign-in agreement.
+Select **Misleading host** to see which domain would receive the form.
+The lab separates destination review from transport warnings and leaves the extension unchanged.
+
 #### Phase 5.1 · Login form lab
 
 After building the lab, click **Open login form lab** or run `Start-Process .\lab\forms.html`.
