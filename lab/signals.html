@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Page security lab · Zeroveyl</title>
+    <style>
+        :root { color-scheme: dark; --line: #30445e; --muted: #b6c7de; --cyan: #59e3ed; --amber: #ffc181 }
+        * { box-sizing: border-box }
+        body { margin: 0; background: #080f1e; color: #eff6ff; font: 16px/1.5 system-ui, sans-serif }
+        main { width: min(1110px, 92%); margin: auto; padding: 24px 0 36px }
+        header, .bar, .path { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap }
+        header { padding-bottom: 19px; border-bottom: 1px solid var(--line) }
+        header strong { letter-spacing: .1em; font-size: 20px }
+        header span, a, .tag { color: var(--cyan) }
+        a { text-underline-offset: 4px; font-size: 14px }
+        .tag, dt { font: 700 12px/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .09em }
+        h1, h2, h3, dl, dd, p { margin: 0 }
+        h1 { font-size: clamp(31px, 5vw, 45px); line-height: 1.13; letter-spacing: -.04em; margin: 7px 0 9px }
+        h2 { font-size: 19px; letter-spacing: -.02em }
+        p, footer, dt { color: var(--muted) }
+        .intro { margin: 25px 0 22px }
+        .choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px }
+        button { background: #1a2b43; color: inherit; border: 1px solid #354c67; border-radius: 8px;
+            padding: 9px 12px; cursor: pointer; font: 600 14px/1.4 system-ui, sans-serif }
+        button:hover { border-color: #91aecf }
+        button[aria-pressed="true"] { background: #103946; border-color: var(--cyan); color: #a4f8ff }
+        :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 22px 0 18px }
+        section { min-width: 0; background: #111e32; border: 1px solid var(--line); padding: 23px; border-radius: 16px }
+        .bar { padding-bottom: 14px; border-bottom: 1px solid var(--line) }
+        .group, #result { margin-top: 17px }
+        .group p { font-size: 15px; font-weight: 600; color: #dbe7f9 }
+        #sample { background: #0b1626; padding: 13px 16px; margin-top: 12px; border-radius: 9px; color: #e5edff }
+        .path { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); gap: 8px }
+        .path dd { font: 600 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+        #result { padding: 17px; border-radius: 10px; background: #0a2230; border-left: 3px solid var(--tone); --tone: var(--cyan) }
+        #result[data-level="review"], #result[data-level="code"] { --tone: var(--amber); background: #2a2228 }
+        #result[data-level="stop"], #result[data-level="secret"] { --tone: #ffa698; background: #301d29 }
+        #result[data-level="incomplete"] { --tone: #ccbfff }
+        #title { font-size: 24px; letter-spacing: -.025em; line-height: 1.25; color: var(--tone) }
+        #advice { margin-top: 8px; color: #e0eafa; font-size: 15px }
+        .reasons div { border-bottom: 1px solid var(--line); padding: 16px 0 }
+        .reasons div:last-child { border-bottom: 0; padding-bottom: 0 }
+        .reasons dd { margin-top: 5px; font-size: 15px }
+        .reasons dd[data-flag="true"] { color: var(--amber) }
+        footer { max-width: 100ch; font-size: 14px }
+        @media (max-width: 850px) {
+            .grid { grid-template-columns: minmax(0, 1fr) }
+            section { padding: 17px }
+        }
+        @media (max-width: 520px) {
+            #presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+            button { padding: 8px; font-size: 13px }
+            .path { align-items: flex-start; flex-direction: column }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <strong>ZERO<span>VEYL</span></strong>
+        <a href="forms.html">← Login form lab</a>
+    </header>
+    <div class="intro">
+        <div class="tag">Phase 5.4 &nbsp; / &nbsp; Offline simulation</div>
+        <h1>Page security lab</h1>
+        <p>What changes when a sign-in page rushes you, asks for a secret or sends data elsewhere?</p>
+    </div>
+    <h2 id="preset-label">Try a scenario</h2>
+    <div class="choices" id="presets" role="group" aria-labelledby="preset-label"></div>
+    <div class="grid">
+        <section>
+            <div class="bar"><h2>Portal Desk sign-in</h2><span class="tag">Fictional page</span></div>
+            <div class="group">
+                <p id="message-label">Page message</p>
+                <div class="choices" id="message" role="group" aria-labelledby="message-label"></div>
+                <p id="sample"></p>
+            </div>
+            <div class="group">
+                <p id="request-label">Information requested</p>
+                <div class="choices" id="request" role="group" aria-labelledby="request-label"></div>
+            </div>
+            <div class="group">
+                <p id="route-label">Submission route · HTTPS POST</p>
+                <div class="choices" id="route" role="group" aria-labelledby="route-label"></div>
+            </div>
+            <dl class="path">
+                <div><dt>Page host</dt><dd id="host"></dd></div>
+                <div><dt>Receiving host</dt><dd id="target"></dd></div>
+            </dl>
+        </section>
+        <section aria-live="polite" aria-atomic="true">
+            <div class="bar"><h2 id="case">Assessment</h2><span class="tag">Lab guidance</span></div>
+            <div id="result">
+                <h3 id="title">Waiting for the lab</h3>
+                <p id="advice">Run npm run build:lab, then open this file in Chrome.</p>
+            </div>
+            <dl class="reasons">
+                <div><dt>Message</dt><dd id="reason-pressure"></dd></div>
+                <div><dt>Request</dt><dd id="reason-request"></dd></div>
+                <div><dt>Identity and destination</dt><dd id="reason-identity"></dd></div>
+            </dl>
+        </section>
+    </div>
+    <footer>
+        These buttons describe fictional requests. No values are collected and no form is submitted.
+        The lab uses fixed examples, leaves the extension unchanged and cannot establish whether a real page is safe.
+    </footer>
+</main>
+<script src="signals.bundle.js"></script>
+</body>
+</html>

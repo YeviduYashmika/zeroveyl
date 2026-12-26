@@ -26,6 +26,7 @@ popup/popup.bundle.js
 # Generated laboratory bundle
 lab/lab.bundle.js
 lab/forms.bundle.js
+lab/signals.bundle.js
 
 /popup-test/
 

@@ -49,6 +49,13 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.4 · Page security indicators
+
+After building the lab, open **Page security lab** or run `Start-Process .\lab\signals.html`.
+Compare **Expiring code** with **External code**. Only the receiving site changes.
+The [exercise guide](docs/page-signals.md) explains all ten scenarios. Fixed fictional examples
+keep this work separate from browsing, extension permissions and phishing detection scores.
+
 #### Phase 5.3 · Page identity
 
 Build the lab, then click **Open login form lab**. Compare **Matching brand** with **Misleading page**.
