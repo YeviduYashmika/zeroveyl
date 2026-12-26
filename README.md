@@ -49,6 +49,14 @@ Start-Process .\lab\lab.html
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
 
+#### Phase 5.7 · Hybrid validation
+
+Run `npm run validate:hybrid`, then `Start-Process .\reports\hybrid.html`.
+Compare address warnings, Stop guidance and the effect of including Review on
+24 labeled fictional sign-ins. Inspect missed cases, false alarms and separate
+demo list checks. The [validation guide](docs/hybrid-validation.md) explains
+why the results cannot estimate live protection or be compared with the UCI sample.
+
 #### Phase 5.6 · Security dashboard
 
 Run `Start-Process .\lab\dashboard.html` after building the lab.
