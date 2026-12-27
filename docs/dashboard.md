@@ -43,7 +43,13 @@ cancel a stronger warning. No extra warning does not guarantee safety.
 4. Select **Incomplete** and inspect **Missing list**. Compare it with
    **Multiple risks** under **Stop**. An expired list leaves that warning intact.
 5. Select **Run again** to repeat all checks and return to the first page
-   of the current filter. Only eight cases run at once.
+   of the current filter. Up to eight cases run at once.
+
+As of Phase 5.8, cases in one refresh share the address check for each exact
+page URL and demo list setting. That requires 20 lookups for all 192 cases.
+Each page message, recipient and submission method still receives its own
+assessment. Repeating the run starts with an empty lookup table.
+See the [audit guide](lab-audit.md) to reproduce the comparison.
 
 ## Failure handling and privacy
 

@@ -1,4 +1,4 @@
-import { assessHybrid, examples, lists, paths, prompts } from "./hybridEvidence.js";
+import { createBatchAssessor, examples, lists, paths, prompts } from "./hybridEvidence.js";
 import { guidance } from "./hybridText.js";
 
 export const outcomes = {
@@ -43,7 +43,7 @@ async function runCase(item, assess) {
     return { ...item, report, outcome, escalated };
 }
 
-export async function runDashboard(assess = assessHybrid) {
+export async function runDashboard(assess = createBatchAssessor()) {
     const catalog = caseCatalog();
     const rows = [];
     // Bound parallel list lookups and preserve fixture order across runs.

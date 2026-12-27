@@ -84,7 +84,30 @@ function decide(address, list, form, signals) {
     return "routine";
 }
 
-export async function assessHybrid(path, prompt, mode) {
+function checkAddress(page, mode) {
+    return assessWebsite(page, demoReader(mode));
+}
+
+export function assessHybrid(path, prompt, mode) {
+    return inspectCase(path, prompt, mode, checkAddress);
+}
+
+// One dashboard refresh, fixed fictional data only. Share pending lookups as
+// well as finished ones. Never reuse a form, identity or final decision.
+export function createBatchAssessor(onLookup = () => {}) {
+    const pending = new Map();
+    function lookup(page, mode) {
+        const key = JSON.stringify([page, mode]);
+        if (!pending.has(key)) {
+            onLookup();
+            pending.set(key, checkAddress(page, mode));
+        }
+        return pending.get(key);
+    }
+    return (path, prompt, mode) => inspectCase(path, prompt, mode, lookup);
+}
+
+async function inspectCase(path, prompt, mode, lookup) {
     for (const [table, key] of [[paths, path], [prompts, prompt], [lists, mode]]) {
         if (typeof key !== "string" || !Object.hasOwn(table, key)) return { decision: "incomplete" };
     }
@@ -95,7 +118,7 @@ export async function assessHybrid(path, prompt, mode) {
         fieldTypes: request === "password" ? ["password"] : ["text"]
     });
     const signals = interpretSignals(message, request, form.identity.status);
-    const { analysis, assessment, listStatus } = await assessWebsite(page, demoReader(mode));
+    const { analysis, assessment, listStatus } = await lookup(page, mode);
     const address = classifyRisk(analysis);
     return {
         decision: decide(address, listStatus, form, signals),

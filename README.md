@@ -1,4 +1,4 @@
-# Zeroveyl · Phase 4 development preview
+# Zeroveyl · Browser extension and offline security lab
 
 Zeroveyl is a lightweight, privacy-focused browser extension designed to identify potential phishing indicators through explainable, rule-based security analysis.
 
@@ -48,6 +48,14 @@ Start-Process .\lab\lab.html
 ```
 
 Select **List match (demo)** to see **Reported Phishing** for a synthetic address. Choose **Same host, different path** to see **Low Risk** for a different page. Only the first address is on the simulated list. The lab treats addresses as text, never contacts those sites and never reads the extension's database. No local server is needed.
+
+#### Phase 5.8 · Privacy, performance and reliability
+
+After `npm run build` and `npm run build:lab`, run `npm run audit:lab` and open
+`reports/lab-audit.html`. The dashboard now shares address checks within a
+single refresh. All 192 fictional cases still receive separate form and page
+assessments. The [audit guide](docs/lab-audit.md) describes the checks and
+timing limits. The Phase 5 exercises leave the live extension verdict unchanged.
 
 #### Phase 5.7 · Hybrid validation
 

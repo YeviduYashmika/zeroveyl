@@ -13,6 +13,7 @@
     "update:feed": "node scripts/updateFeed.js",
     "study:features": "node scripts/studyFeatures.js",
     "evaluate:uci": "node scripts/evaluateUci.js",
+    "audit:lab": "node --expose-gc scripts/auditLab.js",
     "validate:hybrid": "node scripts/validateHybrid.js",
     "validate:holdout": "node scripts/validateHoldout.js",
     "evaluate": "node --expose-gc scripts/evaluate.js",
