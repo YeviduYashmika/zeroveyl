@@ -52,10 +52,14 @@ export async function measureBuild(folder, version) {
 }
 
 export function minimalPermissions(manifest) {
-    return manifest.permissions?.length === 1 && manifest.permissions[0] === "activeTab" &&
-        !manifest.host_permissions?.length && !manifest.content_scripts?.length &&
-        !manifest.optional_host_permissions?.length && !manifest.optional_permissions?.length &&
-        !manifest.background;
+    const permissions = manifest.permissions;
+    const absent = key => manifest[key] === undefined ||
+        (Array.isArray(manifest[key]) && manifest[key].length === 0);
+    return Array.isArray(permissions) && permissions.length === 2 &&
+        permissions.includes("activeTab") && permissions.includes("scripting") &&
+        ["host_permissions", "content_scripts", "optional_host_permissions",
+            "optional_permissions", "web_accessible_resources"].every(absent) &&
+        !manifest.background && !manifest.externally_connectable;
 }
 
 async function mockAgeCheck() {
@@ -98,7 +102,7 @@ export async function benchmark(manifest) {
     return {
         workload: { rules, combined, importMs, heapDelta, entryCount, cacheBytes: Buffer.byteLength(cache) },
         checks: {
-            "Built manifest requests only activeTab and has no background worker or content scripts": minimalPermissions(manifest),
+            "Built manifest requests only activeTab and scripting without persistent host access": minimalPermissions(manifest),
             "List reads received one bucket number per call": bucketReads > 0 && onlyNumbers,
             "Synthetic cache contains no sample host or URL scheme": !/example\.test|https?:/i.test(cache),
             "Mock domain-age request used the registrable domain and omitted credentials and referrer": await mockAgeCheck()

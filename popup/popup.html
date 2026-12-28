@@ -65,6 +65,17 @@
 
         </section>
 
+        <section id="page-check" class="panel" aria-labelledby="page-label">
+            <div class="page-heading">
+                <h3 id="page-label" class="label">PAGE DETAILS</h3>
+                <button type="button" id="inspect-page" aria-describedby="page-info" hidden>Check page</button>
+            </div>
+            <div role="status" aria-atomic="true">
+                <p id="page-summary">Page check unavailable</p>
+                <p id="page-info">Reopen the popup on a regular web page.</p>
+            </div>
+        </section>
+
         <!-- Domain intelligence -->
         <section id="domain-panel"
                 class="panel domain-panel"
@@ -132,7 +143,7 @@
 
         
         <p class="privacy-note">
-            URL and list checks stay on this device.
+            URL, list and page checks stay on this device.
         </p>
 
     </main>

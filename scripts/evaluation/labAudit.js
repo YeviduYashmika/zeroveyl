@@ -71,7 +71,7 @@ export async function inspectBuild(root) {
     }));
     return { version, extensionBytes: bytes, labBytes: assets.reduce((n, a) => n + a.bytes, 0),
         privacy: {
-            "Source and built manifests agree and request only activeTab": isDeepStrictEqual(manifest, sourceManifest) && checkManifest(manifest),
+            "Source and built manifests agree and request only activeTab and scripting": isDeepStrictEqual(manifest, sourceManifest) && checkManifest(manifest),
             "Four lab pages use the expected local script and restrictive content policy": assets.every(a => a.html),
             "Rebuilt lab bundles contain none of the checked network or storage API names": assets.every(a => a.js),
             "All hybrid page, destination and list hosts use reserved test domains": reservedFixtures(),

@@ -91,7 +91,7 @@ test("bundle marker checks flag selected network and storage references", () => 
 test("permissions and extension access must stay narrow", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     assert.ok(checkManifest(manifest));
-    for (const change of [{ permissions: ["activeTab", "tabs"] }, { host_permissions: ["<all_urls>"] },
+    for (const change of [{ permissions: ["activeTab", "scripting", "tabs"] }, { host_permissions: ["<all_urls>"] },
         { background: {} }, { content_scripts: [{}] }, { externally_connectable: {} },
         { web_accessible_resources: [{}] }]) assert.equal(checkManifest({ ...manifest, ...change }), false);
 });

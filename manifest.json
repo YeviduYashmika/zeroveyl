@@ -2,14 +2,15 @@
     "manifest_version": 3,
     "name": "Zeroveyl",
     "version": "0.4.0",
-    "description": "Check URLs, lookalike domains and local phishing lists. Optionally check domain age with the registry.",
+    "description": "Check URLs, lookalike domains and local phishing lists. Check page connection details on demand. Optional domain age lookup.",
     "permissions": [
-        "activeTab"
+        "activeTab",
+        "scripting"
     ],
     "action": {
         "default_popup": "popup/popup.html",
         "default_title": "Zeroveyl"
     },
-    "version_name": "0.4.0-dev.6",
+    "version_name": "0.4.0-dev.7",
     "options_page": "options/options.html"
 }

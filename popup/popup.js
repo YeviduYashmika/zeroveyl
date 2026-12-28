@@ -1,6 +1,7 @@
 // Zeroveyl - Popup Controller
 
 import { assessWebsite } from "../detection/assessWebsite.js";
+import { setupPageCheck } from "./pageCheck.js";
 import { setupRegistration } from "./registration.js";
 import { readBucket } from "../intel/store.js";
 import { listMessages } from "../intel/phishtank.js";
@@ -223,6 +224,13 @@ document.addEventListener(
                 active: true,
                 currentWindow: true
             });
+
+            // The optional check has its own failure state and never gates URL analysis.
+            try {
+                setupPageCheck(tab);
+            } catch {
+                document.getElementById("inspect-page").hidden = true;
+            }
 
             if (!tab || !tab.url) {
 

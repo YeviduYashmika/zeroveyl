@@ -423,6 +423,19 @@ footer p {
     background: var(--panel);
 }
 
+/* One-shot document check */
+#page-check .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#page-check .label { margin: 0; }
+#page-summary { margin: 6px 0 2px; font-weight: bold; font-size: 12px; }
+#page-check[data-tone="info"] #page-summary { color: #67e8f9; }
+#page-check[data-tone="caution"] #page-summary { color: var(--suspicious); }
+#page-info { margin: 0; color: #cbd5e1; font-size: 11px; line-height: 1.5; }
+#inspect-page { padding: 6px 10px; background: #123846; border: 1px solid #3aa7b8;
+    border-radius: 6px; font: 600 12px/1.4 Arial, sans-serif; color: #9af6ff; cursor: pointer; }
+#inspect-page:hover { background: #164e63; }
+#inspect-page:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#inspect-page:disabled { cursor: wait; color: var(--muted); }
+
 /* Optional, user-initiated registry lookup */
 #check-age {
     border: 1px solid #325067;

@@ -88,10 +88,10 @@ test("Nearest-rank timings use the 95th observation out of 100 sorted samples", 
 });
 
 test("A broader manifest causes the permission check to fail", () => {
-    const manifest = { permissions: ["activeTab"] };
+    const manifest = { permissions: ["activeTab", "scripting"] };
     assert.ok(minimalPermissions(manifest));
     for (const change of [{ host_permissions: ["https://example.org/*"] },
-        { permissions: ["activeTab", "tabs"] }, { optional_permissions: ["storage"] },
+        { permissions: ["activeTab", "scripting", "tabs"] }, { optional_permissions: ["storage"] },
         { optional_host_permissions: ["<all_urls>"] }, { content_scripts: [{}] },
         { background: { service_worker: "worker.js" } }]) {
         assert.equal(minimalPermissions({ ...manifest, ...change }), false);

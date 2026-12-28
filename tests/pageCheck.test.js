@@ -1,0 +1,216 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { inspectDocument, readSnapshot, setupPageCheck } from "../popup/pageCheck.js";
+import { minimalPermissions } from "../scripts/evaluation/benchmark.js";
+
+const page = { id: 19, active: true, windowId: 2, url: "https://portal.test/login?private=123#details" };
+const valid = { html: true, ready: "complete", scheme: "https:", secure: true };
+const frame = (result = valid) => [{ frameId: 0, result }];
+const trusted = { isTrusted: true };
+
+function signal() {
+    const handlers = new Set();
+    return {
+        addListener: fn => handlers.add(fn),
+        removeListener: fn => handlers.delete(fn),
+        fire: (...args) => { for (const fn of handlers) fn(...args); },
+        count: () => handlers.size
+    };
+}
+
+function popup({ tab = page, execute = async () => frame(), query, timeout = 3000 } = {}) {
+    const button = { hidden: true, addEventListener(type, fn) { this[type] = fn; },
+        removeEventListener(type) { delete this[type]; } };
+    const title = {}, note = {}, panel = { dataset: {}, setAttribute(k, v) { this[k] = v; } };
+    const nodes = { "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
+    const doc = { getElementById: id => nodes[id], defaultView: {
+        addEventListener(type, fn) { this[type] = fn; }
+    } };
+    const calls = [];
+    const tabs = { query: query ?? (async () => [tab]), onUpdated: signal(), onRemoved: signal(),
+        onActivated: signal(), onReplaced: signal() };
+    const api = { tabs, scripting: execute && { executeScript(spec) {
+        calls.push(spec);
+        return execute(spec);
+    } } };
+    setupPageCheck(tab, api, doc, timeout);
+    return { button, title, note, panel, calls, tabs, close: doc.defaultView.pagehide };
+}
+
+function serialized(fn, contentType = "text/html", readyState = "complete") {
+    const doc = new Proxy({ contentType, readyState }, {
+        get(target, key) {
+            assert.ok(Object.hasOwn(target, key), "Unexpected page read");
+            return target[key];
+        },
+        set() { throw new Error("Unexpected page write"); }
+    });
+    const result = runInNewContext("(" + fn.toString() + ")()", {
+        document: doc, location: { protocol: "https:" }, isSecureContext: true
+    });
+    return JSON.parse(JSON.stringify(result));
+}
+
+test("the serialized main-frame function reads only fixed metadata", () => {
+    assert.deepEqual(serialized(inspectDocument), valid);
+    assert.equal(serialized(inspectDocument, "application/xhtml+xml").html, true);
+    assert.equal(serialized(inspectDocument, "application/pdf").html, false);
+    assert.equal(serialized(inspectDocument, "text/html", "private-value"), null);
+    assert.equal(serialized(inspectDocument, {}), null);
+});
+
+test("the minified probe is self-contained after bundling", async () => {
+    const output = await build({ entryPoints: [fileURLToPath(new URL("../popup/pageCheck.js", import.meta.url))],
+        write: false, bundle: true, format: "iife", globalName: "Probe",
+        minify: true, platform: "browser", target: "chrome120" });
+    const fn = runInNewContext(output.outputFiles[0].text + ";Probe.inspectDocument");
+    assert.deepEqual(serialized(fn), valid);
+});
+
+test("merely opening the popup and synthetic clicks cannot inject", async () => {
+    const ui = popup();
+    assert.equal(ui.button.hidden, false);
+    assert.equal(ui.title.textContent, "Ready to check");
+    await ui.button.click({ isTrusted: false });
+    assert.equal(ui.calls.length, 0);
+});
+
+test("one real click targets only frame zero with no URL or page arguments", async () => {
+    const ui = popup();
+    await ui.button.click(trusted);
+    assert.deepEqual(ui.calls, [{ target: { tabId: 19, frameIds: [0] }, world: "ISOLATED",
+        injectImmediately: true, func: inspectDocument }]);
+    assert.equal(ui.title.textContent, "HTML page · HTTPS · Loaded");
+    assert.equal(ui.button.textContent, "Check again");
+    assert.doesNotMatch(JSON.stringify(ui.calls), /private|portal|123/);
+});
+
+test("HTTP loopback can be a secure context without encrypted HTTP", async () => {
+    const ui = popup({ tab: { ...page, url: "http://127.0.0.1:8080/" },
+        execute: async () => frame({ ...valid, scheme: "http:" }) });
+    await ui.button.click(trusted);
+    assert.equal(ui.title.textContent, "HTML page · HTTP · Loaded");
+    assert.match(ui.note.textContent, /unencrypted/);
+    assert.equal(ui.panel.dataset.tone, "caution");
+});
+
+test("a non-HTML response and an insecure context stay distinct", async () => {
+    const ui = popup({ execute: async () => frame({ ...valid, html: false, ready: "interactive", secure: false }) });
+    await ui.button.click(trusted);
+    assert.equal(ui.title.textContent, "Other document · HTTPS · Interactive");
+    assert.equal(ui.panel.dataset.tone, "caution");
+});
+
+test("restricted pages, missing permissions and invalid tab IDs never offer injection", () => {
+    for (const url of ["chrome://settings", "about:blank", "file:///example", "chrome-extension://abc/",
+        "https://user:secret@portal.test/", "https://chromewebstore.google.com/detail/item",
+        "https://chrome.google.com/webstore/detail/item", "invalid", undefined]) {
+        const ui = popup({ tab: { ...page, url } });
+        assert.equal(ui.button.hidden, true);
+        assert.equal(ui.button.click, undefined);
+    }
+    assert.equal(popup({ execute: null }).button.hidden, true);
+    assert.equal(popup({ tab: { ...page, id: -1 } }).button.hidden, true);
+    assert.equal(popup({ tab: null }).button.hidden, true);
+});
+
+test("only a single strict main-frame result for the original scheme is accepted", () => {
+    for (const invalid of [null, [], [{ frameId: 1, result: valid }], frame().concat(frame()),
+        frame(null), frame({ ...valid, url: page.url }), frame({ ...valid, ready: "secret" }),
+        frame({ ...valid, secure: "yes" }), frame({ ...valid, scheme: "http:" }), frame({ html: true })]) {
+        assert.equal(readSnapshot(invalid, "https:"), null);
+    }
+    assert.deepEqual(readSnapshot(frame(), "https:"), valid);
+});
+
+test("malformed responses and Chrome errors never appear as raw text", async () => {
+    for (const execute of [async () => { throw new Error(page.url); },
+        async () => frame({ ...valid, detail: page.url })]) {
+        const ui = popup({ execute });
+        await ui.button.click(trusted);
+        assert.doesNotMatch(ui.title.textContent + ui.note.textContent, /private|portal|123|Loaded/);
+        assert.equal(ui.button.disabled, false);
+    }
+});
+
+test("navigation, pending navigation, discard or replacement before clicking aborts the check", async () => {
+    for (const change of [{ id: 5 }, { windowId: 6 }, { active: false }, { url: page.url + "x" },
+        { pendingUrl: page.url }, { discarded: true }]) {
+        const ui = popup({ query: async () => [{ ...page, ...change }] });
+        await ui.button.click(trusted);
+        assert.equal(ui.calls.length, 0);
+        assert.equal(ui.title.textContent, "Page changed");
+    }
+});
+
+test("a page change before the final tab query discards an otherwise valid response", async () => {
+    let n = 0;
+    const ui = popup({ query: async () => ++n === 1 ? [page] : [] });
+    await ui.button.click(trusted);
+    assert.equal(ui.title.textContent, "Page changed");
+    assert.equal(ui.button.hidden, true);
+});
+
+test("reload at the same URL invalidates the snapshot and releases all listeners", async () => {
+    const ui = popup();
+    await ui.button.click(trusted);
+    ui.tabs.onUpdated.fire(99, { status: "loading" });
+    assert.match(ui.title.textContent, /Loaded/);
+    ui.tabs.onUpdated.fire(page.id, { status: "loading" });
+    assert.equal(ui.title.textContent, "Page changed");
+    for (const name of ["onUpdated", "onRemoved", "onActivated", "onReplaced"]) {
+        assert.equal(ui.tabs[name].count(), 0);
+    }
+});
+
+test("switching, removing or replacing the tab clears page details", async () => {
+    for (const [name, args] of [["onActivated", [{ windowId: 2, tabId: 5 }]],
+        ["onRemoved", [19]], ["onReplaced", [25, 19]], ["onUpdated", [19, { url: page.url + "x" }]]]) {
+        const ui = popup();
+        await ui.button.click(trusted);
+        ui.tabs[name].fire(...args);
+        assert.equal(ui.title.textContent, "Page changed");
+        assert.equal(ui.button.click, undefined);
+    }
+});
+
+test("duplicate clicks are ignored and a timed-out response cannot overwrite a retry", async () => {
+    const first = Promise.withResolvers();
+    let count = 0;
+    const ui = popup({ timeout: 15, execute: () => ++count === 1 ? first.promise : Promise.resolve(frame()) });
+    const pending = ui.button.click(trusted);
+    await ui.button.click(trusted);
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(ui.calls.length, 1);
+    assert.equal(ui.title.textContent, "Page check timed out");
+    await ui.button.click(trusted);
+    first.resolve(frame({ ...valid, html: false }));
+    await pending;
+    assert.equal(ui.title.textContent, "HTML page · HTTPS · Loaded");
+});
+
+test("a stalled tab query cannot start injection after timeout or popup closure", async () => {
+    for (const close of [false, true]) {
+        const first = Promise.withResolvers();
+        const ui = popup({ timeout: 5, query: () => first.promise });
+        const pending = ui.button.click(trusted);
+        if (close) ui.close();
+        else await new Promise(resolve => setTimeout(resolve, 15));
+        first.resolve([page]);
+        await pending;
+        assert.equal(ui.calls.length, 0);
+    }
+});
+
+test("the manifest grants just activeTab and scripting without standing site access", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+    assert.ok(minimalPermissions(manifest));
+    assert.deepEqual(manifest.permissions.toSorted(), ["activeTab", "scripting"]);
+    for (const permissions of [["activeTab"], ["scripting", "scripting"], ["activeTab", "tabs", "scripting"]]) {
+        assert.equal(minimalPermissions({ ...manifest, permissions }), false);
+    }
+});
