@@ -9,7 +9,7 @@ import { minimalPermissions } from "../scripts/evaluation/benchmark.js";
 import { formFixture } from "./formFixtures.js";
 
 const page = { id: 19, active: true, windowId: 2, url: "https://portal.test/login?private=123#details" };
-const empty = { fields: 0, forms: 0, unowned: 0 };
+const empty = { fields: 0, forms: 0, unowned: 0, routes: [] };
 const valid = { html: true, ready: "complete", scheme: "https:", secure: true, passwords: empty };
 const frame = (result = valid) => [{ frameId: 0, result }];
 const trusted = { isTrusted: true };
@@ -28,8 +28,9 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
     const button = { hidden: true, addEventListener(type, fn) { this[type] = fn; },
         removeEventListener(type) { delete this[type]; } };
     const title = {}, note = {}, panel = { dataset: {}, setAttribute(k, v) { this[k] = v; } };
-    const fields = {};
-    const nodes = { "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
+    const fields = {}, destinations = { dataset: {} }, routes = {}, guidance = {};
+    const nodes = { "page-destinations": destinations, "page-routes": routes, "page-guidance": guidance,
+        "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
     const doc = { getElementById: id => nodes[id], defaultView: {
         addEventListener(type, fn) { this[type] = fn; }
     } };
@@ -41,7 +42,7 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         return execute(spec);
     } } };
     setupPageCheck(tab, api, doc, timeout);
-    return { button, title, note, fields, panel, calls, tabs, close: doc.defaultView.pagehide };
+    return { button, title, note, fields, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
 class Field {
@@ -49,6 +50,22 @@ class Field {
         this.form = form;
         this.type = type;
     }
+}
+
+// Model native getters independently of controls named action or method.
+const formSettings = new WeakMap();
+function owner(action, method = "post") {
+    const form = { action: "untrusted", method: "untrusted" };
+    formSettings.set(form, { action, method });
+    return form;
+}
+class TestForm {
+    get action() {
+        const action = formSettings.get(this)?.action;
+        if (action instanceof Error) throw action;
+        return action ?? page.url;
+    }
+    get method() { return formSettings.get(this)?.method ?? "get"; }
 }
 
 function serialized(fn, contentType = "text/html", readyState = "complete", inputs = []) {
@@ -68,7 +85,8 @@ function serialized(fn, contentType = "text/html", readyState = "complete", inpu
         }
     }
     const result = runInNewContext("(" + fn.toString() + ")()", {
-        Document: TestDocument, HTMLInputElement: Field, document: doc, location: { protocol: "https:" }, isSecureContext: true
+        Document: TestDocument, HTMLInputElement: Field, HTMLFormElement: TestForm,
+        document: doc, location: new URL(page.url), URL, isSecureContext: true
     });
     return JSON.parse(JSON.stringify(result));
 }
@@ -88,7 +106,7 @@ test("the minified probe is self-contained after bundling", async () => {
     const fn = runInNewContext(output.outputFiles[0].text + ";Probe.inspectDocument");
     assert.deepEqual(serialized(fn), valid);
     assert.deepEqual(serialized(fn, "text/html", "complete", [new Field({})]).passwords,
-        { fields: 1, forms: 1, unowned: 0 });
+        counts(1, 1, 0));
 });
 
 test("merely opening the popup and synthetic clicks cannot inject", async () => {
@@ -186,6 +204,7 @@ test("reload at the same URL invalidates the snapshot and releases all listeners
     assert.equal(ui.title.textContent, "Page changed");
     assert.equal(ui.fields.hidden, true);
     assert.equal(ui.fields.textContent, "");
+    assert.equal(ui.destinations.hidden, true);
     for (const name of ["onUpdated", "onRemoved", "onActivated", "onReplaced"]) {
         assert.equal(ui.tabs[name].count(), 0);
     }
@@ -240,7 +259,9 @@ test("the manifest grants just activeTab and scripting without standing site acc
 });
 
 const scan = inputs => serialized(inspectDocument, "text/html", "complete", inputs).passwords;
-const counts = (fields, forms, unowned) => ({ fields, forms, unowned });
+const route = (relation = "origin", scheme = "https:", method = "get") => ({ relation, scheme, method });
+const counts = (fields, forms, unowned, routes = Array.from({ length: forms }, () => route())) =>
+    ({ fields, forms, unowned, routes });
 
 test("form owners are distinct by object identity, including explicitly associated controls", () => {
     const first = {}, second = {};
@@ -253,7 +274,7 @@ test("only native password controls count", () => {
     assert.deepEqual(scan([new Field({}, "search"), { type: "password" }, new Field(null, "text")]), empty);
 });
 
-test("field inspection never reads values, names, text, destinations or other attributes", () => {
+test("field inspection reads only type and form, even when form properties are shadowed", () => {
     const reads = [];
     const owner = new Proxy({}, { get() { throw Error("Unexpected form property"); } });
     const field = new Proxy(new Field(owner), {
@@ -338,4 +359,81 @@ test("only fixed local fixture paths return inert forms with no usable submissio
         }
     }
     for (const path of ["/", "/training", "/other", "/forms?secret=123"]) assert.equal(formFixture(path), null);
+});
+
+test("the default destination uses normalized origins, protocols and ports", () => {
+    const owners = [owner("https://portal.test:443/session"), owner("https://portal.test:8443/session"),
+        owner("http://portal.test/"), owner("https://login.portal.test/"), owner("https://portal.test.access.test/")];
+    const result = scan(owners.map(form => new Field(form)));
+    assert.deepEqual(result.routes, [route("origin", "https:", "post"), route("host", "https:", "post"),
+        route("host", "http:", "post"), route("other", "https:", "post"), route("other", "https:", "post")]);
+});
+
+test("raw form destinations, credentials, queries and fragments stay out of the response", () => {
+    const result = scan([new Field(owner("https://id.partner.test/private?secret=123#info", "get")),
+        new Field(owner("https://name:secret@id.partner.test/"))]);
+    assert.deepEqual(result.routes, [route("other"), "unknown"]);
+    assert.doesNotMatch(JSON.stringify(result), /partner|private|secret|123|info|name/);
+});
+
+test("dialog, unreadable, invalid and unsupported targets keep independent results", () => {
+    const result = scan([new Field(owner(page.url, "dialog")), new Field(owner(new Error("private"))),
+        new Field(owner("about:blank")), new Field(owner("https://[")), new Field(owner(page.url, "get"))]);
+    assert.deepEqual(result.routes, ["dialog", "unknown", "unknown", "unknown", route()]);
+});
+
+test("one route per distinct owner and no route for unassociated fields", () => {
+    const shared = owner("https://example.test");
+    const result = scan([new Field(shared), new Field(null), new Field(shared)]);
+    assert.deepEqual(result, counts(3, 1, 1, [route("other", "https:", "post")]));
+});
+
+test("the popup rejects invalid routes, inconsistent counts and any extra properties", () => {
+    for (const routes of [[], [route(), route()], [null], ["https://example.test/"], ["constructor"],
+        [route("invalid")], [route("origin", "http:")], [route("other", "ftp:")],
+        [route("host", "https:", "put")], [{ ...route(), url: page.url }], Array(1), {}, null]) {
+        assert.equal(readSnapshot(frame({ ...valid, passwords: counts(1, 1, 0, routes) }), "https:"), null);
+    }
+});
+
+test("the popup groups routes and explains GET and HTTP without exposing the target", async () => {
+    const routes = [route("other", "http:"), route("other", "http:"), route("origin", "https:", "post")];
+    const ui = popup({ execute: async () => frame({ ...valid, passwords: counts(4, 3, 1, routes) }) });
+    assert.equal(ui.destinations.hidden, true);
+    await ui.button.click(trusted);
+    assert.equal(ui.destinations.hidden, false);
+    assert.equal(ui.destinations.dataset.tone, "caution");
+    assert.match(ui.routes.textContent, /2 × Different host · HTTP · GET/);
+    assert.match(ui.routes.textContent, /Same origin · HTTPS · POST/);
+    assert.match(ui.routes.textContent, /unassociated/);
+    assert.match(ui.guidance.textContent, /GET can put/);
+    assert.match(ui.guidance.textContent, /HTTP could expose/);
+    assert.match(ui.guidance.textContent, /Verify/);
+    assert.doesNotMatch(ui.routes.textContent + ui.guidance.textContent, /private|portal|123/);
+    ui.tabs.onUpdated.fire(page.id, { status: "loading" });
+    assert.equal(ui.destinations.hidden, true);
+    assert.equal(ui.routes.textContent + ui.guidance.textContent, "");
+});
+
+test("a retry clears previous destinations even when the next page has zero fields", async () => {
+    const results = [counts(2, 2, 0, ["dialog", "unknown"]), empty];
+    const ui = popup({ execute: async () => frame({ ...valid, passwords: results.shift() }) });
+    await ui.button.click(trusted);
+    assert.match(ui.routes.textContent, /Dialog/);
+    assert.match(ui.routes.textContent, /Destination unknown/);
+    const retry = ui.button.click(trusted);
+    assert.equal(ui.destinations.hidden, true);
+    await retry;
+    assert.equal(ui.destinations.hidden, true);
+    assert.equal(ui.routes.textContent, "");
+});
+
+test("destination scenarios are static and cannot accept or submit credentials", () => {
+    for (const suffix of ["post", "port", "external", "unknown"]) {
+        const html = formFixture("/forms/" + suffix);
+        assert.match(html, /form-action 'none'/);
+        assert.match(html, /<div hidden inert><form action=/);
+        assert.match(html, /<input type="password" disabled autocomplete="off">/);
+        assert.doesNotMatch(html, /<script|<button|<input[^>]*(?:name|value)=/i);
+    }
 });

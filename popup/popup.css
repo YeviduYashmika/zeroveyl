@@ -438,6 +438,16 @@ footer p {
     color: #cbd5e1;
 }
 #page-fields::first-line { font-size: 12px; font-weight: 600; color: var(--text); }
+#page-destinations {
+    margin: 8px 0;
+    padding: 9px 10px;
+    border-left: 3px solid #67e8f9;
+    background: #0b1626;
+    border-radius: 5px;
+}
+#page-destinations[data-tone="caution"] { border-color: var(--suspicious); }
+#page-routes { white-space: pre-line; font-size: 12px; font-weight: 600; margin: 4px 0; }
+#page-guidance { font-size: 11px; margin: 0; color: #cbd5e1; }
 #page-info { margin: 0; color: #cbd5e1; font-size: 11px; line-height: 1.5; }
 #inspect-page { padding: 6px 10px; background: #123846; border: 1px solid #3aa7b8;
     border-radius: 6px; font: 600 12px/1.4 Arial, sans-serif; color: #9af6ff; cursor: pointer; }

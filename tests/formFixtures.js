@@ -1,8 +1,16 @@
 // Static loopback-only fixtures. Keep every input disabled, unnamed and empty.
 const password = '<input type="password" disabled autocomplete="off">';
 const cases = new Map([
-    ["/forms", ["Single field", "1 password field · 1 form", "One password field belongs to a form.",
-        `<form>${password}</form>`]],
+    ["/forms/post", ["Relative POST", "1 password field · 1 form", "A relative action resolves on the local server.",
+        `<form action="/session" method="post">${password}</form>`, "Same origin · HTTP · POST"]],
+    ["/forms/port", ["Different port", "1 password field · 1 form", "The hostname stays the same but port 8081 changes the origin.",
+        `<form action="http://127.0.0.1:8081/session" method="post">${password}</form>`, "Same host, different origin · HTTP · POST"]],
+    ["/forms/external", ["Other host", "1 password field · 1 form", "This fictional HTTPS address has a different hostname. No request is made.",
+        `<form action="https://id.partner.test/session" method="post">${password}</form>`, "Different host · HTTPS · POST"]],
+    ["/forms/unknown", ["Unknown", "1 password field · 1 form", "The action is outside the supported HTTP and HTTPS schemes.",
+        `<form action="about:blank" method="post">${password}</form>`, "Destination unknown"]],
+    ["/forms", ["Single field", "1 password field · 1 form", "With no method or action, the default is GET on the current page.",
+        `<form>${password}</form>`, "Same origin · HTTP · GET"]],
     ["/forms/search", ["Search", "0 password fields", "The form only contains a search box.",
         '<form><input type="search" disabled></form>']],
     ["/forms/shared", ["Shared form", "2 password fields · 1 form", "Two fields share one form, as in a password change.",
@@ -15,7 +23,7 @@ const cases = new Map([
 
 export function formFixture(path) {
     if (!cases.has(path)) return null;
-    const [title, expected, description, markup] = cases.get(path);
+    const [title, expected, description, markup, route] = cases.get(path);
     const links = Array.from(cases, ([url, [name]]) =>
         `<a href="${url}"${url === path ? ' aria-current="page"' : ""}>${name}</a>`).join("");
     return `<!doctype html>
@@ -39,12 +47,13 @@ section { background:#111c30; padding:24px; border:1px solid #293b55; border-rad
 h2 { font-size:clamp(19px,3.2vw,26px); margin:8px 0 }
 footer { margin-top:20px; color:#a9bed2; font-size:14px }
 </style></head><body><main>
-<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.2</small>
-<h1>Password field checks</h1>
+<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.3</small>
+<h1>Password form destinations</h1>
 <p>Choose a scenario, open Zeroveyl and click <strong>Check page</strong>.
-Compare the count under <strong>Page details</strong> with the result below.</p>
+Compare the details under <strong>Page details</strong> with the result below.</p>
 <nav aria-label="Scenarios">${links}</nav>
-<section><small>EXPECTED RESULT</small><h2>${expected}</h2><p>${description}</p></section>
+<section><small>EXPECTED RESULT</small><h2>${expected}</h2>
+${route ? `<strong>${route}</strong>` : ""}<p>${description}</p></section>
 <div hidden inert>${markup}</div>
 <footer>All test fields are hidden and disabled. No typing or submission is possible.
 The address rules may flag HTTP, the local IP address and port 8080.</footer>

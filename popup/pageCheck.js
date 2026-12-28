@@ -1,3 +1,5 @@
+import { validRoutes, describeRoutes } from "./formDestinations.js";
+
 // Chrome serializes this function into the isolated main frame. Keep it
 // self-contained and return only categories and counts. Never return a URL or page text.
 export function inspectDocument() {
@@ -8,6 +10,25 @@ export function inspectDocument() {
     if (typeof mime !== "string" || !["loading", "interactive", "complete"].includes(ready) ||
         !["http:", "https:"].includes(scheme) || typeof secure !== "boolean") return null;
     const html = mime === "text/html" || mime === "application/xhtml+xml";
+
+    function destination(form) {
+        try {
+            // Named controls may shadow form.action and form.method. Read the native
+            // getters directly. Chrome resolves relative URLs and HTML defaults.
+            const read = key => Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, key).get.call(form);
+            const method = read("method");
+            if (method === "dialog") return "dialog";
+            if (method !== "get" && method !== "post") return "unknown";
+            const target = new URL(read("action"));
+            if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) return "unknown";
+            const relation = target.origin === location.origin ? "origin" :
+                target.hostname === location.hostname ? "host" : "other";
+            return { relation, scheme: target.protocol, method };
+        } catch {
+            // An unsupported form must not erase results for other forms.
+            return "unknown";
+        }
+    }
 
     function countFields() {
         // Use the browser's implementation even if a named element shadows a document property.
@@ -24,7 +45,7 @@ export function inspectDocument() {
             if (owner === null) unowned++;
             else owners.add(owner);
         }
-        return { fields, forms: owners.size, unowned };
+        return { fields, forms: owners.size, unowned, routes: Array.from(owners, destination) };
     }
 
     let passwords = null;
@@ -39,12 +60,13 @@ export function inspectDocument() {
 }
 
 // Chrome returns plain JSON. Reject extra properties and impossible combinations.
-function validCounts(value) {
+function validCounts(value, scheme) {
     if (value === "limit" || value === "unavailable") return true;
     if (!value || typeof value !== "object" || Array.isArray(value) ||
-        Object.keys(value).sort().join(",") !== "fields,forms,unowned") return false;
+        Object.keys(value).sort().join(",") !== "fields,forms,routes,unowned") return false;
     const { fields, forms, unowned } = value;
     if (![fields, forms, unowned].every(n => Number.isInteger(n) && n >= 0 && n <= 200)) return false;
+    if (!validRoutes(value.routes, forms, scheme)) return false;
     const associated = fields - unowned;
     return associated === 0 ? forms === 0 : forms > 0 && forms <= associated;
 }
@@ -72,7 +94,7 @@ export function readSnapshot(frames, expectedScheme) {
         !["http:", "https:"].includes(value.scheme) || value.scheme !== expectedScheme ||
         !["loading", "interactive", "complete"].includes(value.ready)) return null;
     const { html, ready, scheme, secure, passwords } = value;
-    if (html ? !validCounts(passwords) : passwords !== null) return null;
+    if (html ? !validCounts(passwords, scheme) : passwords !== null) return null;
     return { html, ready, scheme, secure, passwords };
 }
 
@@ -109,7 +131,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const title = doc.getElementById("page-summary");
     const note = doc.getElementById("page-info");
     const fields = doc.getElementById("page-fields");
-    const show = (text, detail, tone = "neutral", summary = "") => {
+    const destinations = doc.getElementById("page-destinations");
+    const routes = doc.getElementById("page-routes");
+    const guidance = doc.getElementById("page-guidance");
+    const show = (text, detail, tone = "neutral", summary = "", result = null) => {
+        destinations.hidden = !result;
+        destinations.dataset.tone = result?.caution ? "caution" : "info";
+        routes.textContent = result?.text ?? "";
+        guidance.textContent = result?.note ?? "";
         fields.textContent = summary;
         fields.hidden = !summary;
         title.textContent = text;
@@ -199,14 +228,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
             if (closed || attempt !== run || !await current(run)) return;
             const snapshot = readSnapshot(frames, scheme);
             if (!snapshot) return finish(run, "No usable page details", "Reopen the popup and try again.");
-            finish(run, ...describe(snapshot), describeFields(snapshot));
+            finish(run, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords));
         } catch {
             // Chrome errors can contain addresses. Only display fixed local text.
             finish(run, "Page check unavailable", unavailable);
         }
     }
 
-    show("Ready to check", "Checks page type, loading state and connection. Counts password fields and forms without reading values.");
+    show("Ready to check", "Checks the connection, password fields and default form destinations. No field values are read.");
     button.addEventListener("click", check);
     removers.push(() => button.removeEventListener("click", check));
     button.hidden = false;
