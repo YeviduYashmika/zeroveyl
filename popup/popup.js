@@ -120,7 +120,9 @@ function renderAssessment(
         hostname;
 
     riskDescription.textContent =
-        assessment.description;
+        assessment.level === "low"
+            ? "The address checks found no strong warning. Review Page details separately."
+            : assessment.description;
 
     riskSymbol.setAttribute(
         "d",

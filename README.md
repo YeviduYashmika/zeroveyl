@@ -21,6 +21,7 @@ This branch adds a local phishing list and an optional domain registration looku
 - Misleading subdomain detection
 - Exact URL matching against a manually imported PhishTank JSON snapshot
 - Optional, session-based phishing list updates from a local hash cache
+- On-demand sign-in claims compared with known brand domains
 - On-demand document type, loading state, connection details, password field counts and default form destinations
 - On-demand domain registration dates from RDAP registries
 - Combined evidence aggregation
@@ -143,7 +144,7 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
-### Phase 6.3 · Check password form destinations
+### Phase 6.4 · Check sign-in claims and password forms
 
 Open the popup on a regular web page. Under **Page details**, choose **Check page**.
 Zeroveyl shows the document type, loading state, HTTP or HTTPS and whether Chrome
@@ -156,6 +157,12 @@ the default destination with the page and shows the protocol and method.
 It never reads field values or submits a form. Scripts or submit buttons can
 change the destination. Try the eight local cases at `http://127.0.0.1:8080/forms/post`
 after running `npm run lab`.
+
+When a password field is present, the same click checks the page title and first
+`h1` for short English sign-in phrases. The check runs locally, and raw text stays
+in the document. The popup compares the named service with the page hostname.
+The catalog is limited. A mismatch merits review, and a match alone cannot
+establish trust. Try the local examples at `http://127.0.0.1:8080/identity`.
 
 See the [page check guide](docs/page-check.md) for permissions, privacy and a local test.
 
@@ -305,7 +312,7 @@ Five checks inspect manifest permissions, lookup arguments, synthetic cache text
 
 ### Privacy and limitations
 
-The extension requests `activeTab` and `scripting` without persistent host access. **Check page** checks document properties, password field counts and default form destinations locally. The popup receives categories without destination addresses. Closing the popup discards the result. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
+The extension requests `activeTab` and `scripting` without persistent host access. **Check page** checks document properties, password field counts and default form destinations locally. On password pages it also checks the title and first heading. Raw text and form destination URLs stay in the document. Closing the popup discards the result. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
 
 Exact matching can miss modified URLs and new threats. The brand database and Unicode mappings are limited. Both false positives and false negatives are possible. The automated tests exercise behavior on controlled inputs and do not measure real-world detection accuracy.
 

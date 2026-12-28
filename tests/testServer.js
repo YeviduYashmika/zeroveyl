@@ -2,6 +2,7 @@
 
 import http from "node:http";
 import { formFixture } from "./formFixtures.js";
+import { identityFixture } from "./identityFixtures.js";
 
 const HOST = "127.0.0.1";
 const PORT = 8080;
@@ -12,7 +13,7 @@ const server = http.createServer((req, res) => {
         "Content-Type": "text/html; charset=utf-8"
     });
 
-    const fixture = formFixture(req.url);
+    const fixture = identityFixture(req.url) ?? formFixture(req.url);
     if (fixture) {
         res.end(fixture);
         return;

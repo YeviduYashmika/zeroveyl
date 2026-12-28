@@ -6,10 +6,13 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { inspectDocument, readSnapshot, setupPageCheck } from "../popup/pageCheck.js";
 import { minimalPermissions } from "../scripts/evaluation/benchmark.js";
+import { claimNames, describeClaim } from "../popup/signInClaim.js";
+import { TRUSTED_BRANDS } from "../data/trustedBrands.js";
+import { identityFixture } from "./identityFixtures.js";
 import { formFixture } from "./formFixtures.js";
 
 const page = { id: 19, active: true, windowId: 2, url: "https://portal.test/login?private=123#details" };
-const empty = { fields: 0, forms: 0, unowned: 0, routes: [] };
+const empty = { fields: 0, forms: 0, unowned: 0, routes: [], claim: null };
 const valid = { html: true, ready: "complete", scheme: "https:", secure: true, passwords: empty };
 const frame = (result = valid) => [{ frameId: 0, result }];
 const trusted = { isTrusted: true };
@@ -29,7 +32,9 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         removeEventListener(type) { delete this[type]; } };
     const title = {}, note = {}, panel = { dataset: {}, setAttribute(k, v) { this[k] = v; } };
     const fields = {}, destinations = { dataset: {} }, routes = {}, guidance = {};
-    const nodes = { "page-destinations": destinations, "page-routes": routes, "page-guidance": guidance,
+    const identity = { dataset: {} }, claimTitle = {}, claimInfo = {};
+    const nodes = { "page-identity": identity, "page-claim": claimTitle, "page-claim-info": claimInfo,
+        "page-destinations": destinations, "page-routes": routes, "page-guidance": guidance,
         "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
     const doc = { getElementById: id => nodes[id], defaultView: {
         addEventListener(type, fn) { this[type] = fn; }
@@ -42,7 +47,7 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         return execute(spec);
     } } };
     setupPageCheck(tab, api, doc, timeout);
-    return { button, title, note, fields, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
+    return { button, title, note, fields, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
 class Field {
@@ -68,7 +73,7 @@ class TestForm {
     get method() { return formSettings.get(this)?.method ?? "get"; }
 }
 
-function serialized(fn, contentType = "text/html", readyState = "complete", inputs = []) {
+function serialized(fn, contentType = "text/html", readyState = "complete", inputs = [], sources = {}) {
     const doc = new Proxy({ contentType, readyState }, {
         get(target, key) {
             assert.ok(Object.hasOwn(target, key), "Unexpected page read");
@@ -77,6 +82,13 @@ function serialized(fn, contentType = "text/html", readyState = "complete", inpu
         set() { throw new Error("Unexpected page write"); }
     });
     class TestDocument {
+        querySelector(selector) {
+            assert.equal(this, doc);
+            if (sources.reads) sources.reads.push(selector);
+            const text = sources[selector];
+            if (typeof text !== "string") return text ?? null;
+            return { firstChild: { nodeType: 3, data: text, length: text.length, nextSibling: null } };
+        }
         querySelectorAll(selector) {
             assert.equal(this, doc);
             assert.equal(selector, 'input[type="password" i]');
@@ -84,7 +96,7 @@ function serialized(fn, contentType = "text/html", readyState = "complete", inpu
             return inputs;
         }
     }
-    const result = runInNewContext("(" + fn.toString() + ")()", {
+    const result = runInNewContext("(" + fn.toString() + ")(names)", { names: claimNames,
         Document: TestDocument, HTMLInputElement: Field, HTMLFormElement: TestForm,
         document: doc, location: new URL(page.url), URL, isSecureContext: true
     });
@@ -105,6 +117,8 @@ test("the minified probe is self-contained after bundling", async () => {
         minify: true, platform: "browser", target: "chrome120" });
     const fn = runInNewContext(output.outputFiles[0].text + ";Probe.inspectDocument");
     assert.deepEqual(serialized(fn), valid);
+    assert.deepEqual(serialized(fn, "text/html", "complete", [new Field(null)],
+        { h1: "Sign in to GitHub" }).passwords.claim, { brand: indexOf("github"), source: "heading" });
     assert.deepEqual(serialized(fn, "text/html", "complete", [new Field({})]).passwords,
         counts(1, 1, 0));
 });
@@ -118,11 +132,11 @@ test("merely opening the popup and synthetic clicks cannot inject", async () => 
     assert.equal(ui.calls.length, 0);
 });
 
-test("one real click targets only frame zero with no URL or page arguments", async () => {
+test("one real click targets only frame zero with public name keywords", async () => {
     const ui = popup();
     await ui.button.click(trusted);
     assert.deepEqual(ui.calls, [{ target: { tabId: 19, frameIds: [0] }, world: "ISOLATED",
-        injectImmediately: true, func: inspectDocument }]);
+        injectImmediately: true, func: inspectDocument, args: [claimNames] }]);
     assert.equal(ui.title.textContent, "HTML page · HTTPS · Loaded");
     assert.equal(ui.button.textContent, "Check again");
     assert.doesNotMatch(JSON.stringify(ui.calls), /private|portal|123/);
@@ -261,7 +275,7 @@ test("the manifest grants just activeTab and scripting without standing site acc
 const scan = inputs => serialized(inspectDocument, "text/html", "complete", inputs).passwords;
 const route = (relation = "origin", scheme = "https:", method = "get") => ({ relation, scheme, method });
 const counts = (fields, forms, unowned, routes = Array.from({ length: forms }, () => route())) =>
-    ({ fields, forms, unowned, routes });
+    ({ fields, forms, unowned, routes, claim: fields ? "none" : null });
 
 test("form owners are distinct by object identity, including explicitly associated controls", () => {
     const first = {}, second = {};
@@ -436,4 +450,112 @@ test("destination scenarios are static and cannot accept or submit credentials",
         assert.match(html, /<input type="password" disabled autocomplete="off">/);
         assert.doesNotMatch(html, /<script|<button|<input[^>]*(?:name|value)=/i);
     }
+});
+
+const indexOf = id => TRUSTED_BRANDS.findIndex(brand => brand.id === id);
+function claimFor(title, heading, reads = []) {
+    return serialized(inspectDocument, "text/html", "complete", [new Field(null)],
+        { "head > title": title, h1: heading, reads }).passwords.claim;
+}
+
+test("a password field is required before any title or heading access", () => {
+    const sources = { reads: [], h1: "Sign in to GitHub" };
+    for (const inputs of [[], [new Field({}, "search")], Array(201).fill(null), new Error("private")]) {
+        serialized(inspectDocument, "text/html", "complete", inputs, sources);
+    }
+    serialized(inspectDocument, "application/pdf", "complete", [new Field(null)], sources);
+    assert.deepEqual(sources.reads, []);
+    claimFor(null, null, sources.reads);
+    assert.deepEqual(sources.reads, ["head > title", "h1"]);
+});
+
+test("every catalog name and keyword supports a whole sign-in phrase", () => {
+    for (const [brand, record] of TRUSTED_BRANDS.entries()) {
+        for (const alias of record.keywords) {
+            assert.deepEqual(claimFor(record.name + " | Sign in", "  LOG IN   TO " + alias),
+                { brand, source: "both" });
+        }
+    }
+    assert.deepEqual(claimFor("Sign in - Google Accounts", "Welcome"), { brand: indexOf("google"), source: "title" });
+    assert.deepEqual(claimFor("", "Log in to your PayPal account"), { brand: indexOf("paypal"), source: "heading" });
+});
+
+test("conflicting sign-in labels are distinct from mentions and provider buttons", () => {
+    assert.equal(claimFor("GitHub | Sign in", "Sign in to Dropbox"), "conflict");
+    for (const text of ["Sign in with Google", "How to sign in to Apple", "GitHub", "Sign in to Google News",
+        "Sign in to pineapple", "https://google.com", "GitHub login help", "Sign in to Google.com.evil.test"]) {
+        assert.equal(claimFor(text, text), "none");
+    }
+});
+
+test("long, nested, editable or unreadable content yields an incomplete result without reading values", () => {
+    let reads = 0;
+    const blocked = { get data() { reads++; throw Error("private"); } };
+    for (const source of [{ firstChild: { nodeType: 1, get data() { return blocked.data; } } },
+        { firstChild: { nodeType: 3, length: 161, get data() { return blocked.data; } } },
+        { isContentEditable: true, get firstChild() { return blocked.data; } },
+        { firstChild: { nodeType: 3, nextSibling: {}, get data() { return blocked.data; } } },
+        { get firstChild() { throw Error("private"); } }, "x".repeat(161)]) {
+        assert.equal(claimFor(null, source), "incomplete");
+    }
+    assert.equal(reads, 0);
+});
+
+test("only a catalog index and category can leave the page for a recognized claim", () => {
+    const result = serialized(inspectDocument, "text/html", "complete", [new Field(null)],
+        { "head > title": "Private project name", h1: "Sign in to GitHub" });
+    assert.deepEqual(result.passwords.claim, { brand: indexOf("github"), source: "heading" });
+    assert.doesNotMatch(JSON.stringify(result), /private|github|sign in|project/i);
+});
+
+test("official domain comparisons respect boundaries, regional domains and known aliases", () => {
+    const github = claimFor("", "Sign in to GitHub");
+    for (const host of ["github.com", "ACCOUNTS.GITHUB.COM."]) {
+        assert.equal(describeClaim(github, host).title, "GitHub · Domain match");
+    }
+    for (const host of ["github.com.access.test", "notgithub.com", "github.io", "127.0.0.1"]) {
+        assert.equal(describeClaim(github, host).title, "GitHub · Domain mismatch");
+    }
+    assert.equal(describeClaim(claimFor("Amazon login", ""), "www.amazon.co.uk").caution, false);
+    assert.equal(describeClaim(claimFor("ChatGPT login", ""), "chatgpt.com").caution, false);
+    assert.equal(describeClaim(claimFor("", "Sign in to Microsoft"), "login.microsoftonline.com").caution, false);
+});
+
+test("raw text and unexpected identity metadata invalidate a response", () => {
+    const good = claimFor("GitHub | Sign in", "");
+    for (const claim of [null, undefined, "private", [], -1, { ...good, title: "secret" }, { ...good, source: "private" },
+        { ...good, brand: "github" }, { ...good, brand: -1 }, { ...good, brand: 1.3 },
+        { ...good, brand: TRUSTED_BRANDS.length }]) {
+        assert.equal(readSnapshot(frame({ ...valid, passwords: { ...counts(1, 0, 1), claim } }), "https:"), null);
+    }
+    assert.equal(readSnapshot(frame({ ...valid, passwords: { ...empty, claim: good } }), "https:"), null);
+});
+
+test("the popup clears old identity evidence on retry and navigation", async () => {
+    const values = [claimFor("GitHub login", ""), "conflict", "none", "incomplete"];
+    const ui = popup({ execute: async () => frame({ ...valid, passwords: { ...counts(1, 0, 1), claim: values.shift() } }) });
+    assert.equal(ui.identity.hidden, true);
+    for (const title of ["GitHub · Domain mismatch", "Conflicting sign-in claims",
+        "No recognized sign-in claim", "Brand check incomplete"]) {
+        const pending = ui.button.click(trusted);
+        assert.equal(ui.identity.hidden, true);
+        assert.equal(ui.claimInfo.textContent, "");
+        await pending;
+        assert.equal(ui.claimTitle.textContent, title);
+        assert.equal(ui.identity.hidden, false);
+    }
+    ui.tabs.onUpdated.fire(page.id, { status: "loading" });
+    assert.equal(ui.identity.hidden, true);
+    assert.equal(ui.claimTitle.textContent + ui.claimInfo.textContent, "");
+});
+
+test("local identity scenarios have no usable input or submission path", () => {
+    for (const path of ["", "/conflict", "/mention", "/provider", "/absent"]) {
+        const html = identityFixture("/identity" + path);
+        assert.match(html, /form-action 'none'/);
+        assert.doesNotMatch(html, /<form|<button|<script|<img/i);
+        if (path === "/absent") assert.doesNotMatch(html, /<input/);
+        else assert.match(html, /<div inert hidden><input type="password" disabled autocomplete="off">/);
+    }
+    assert.equal(identityFixture("/identity?title=other"), null);
 });

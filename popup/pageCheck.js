@@ -1,8 +1,9 @@
+import { claimNames, validClaim, describeClaim } from "./signInClaim.js";
 import { validRoutes, describeRoutes } from "./formDestinations.js";
 
 // Chrome serializes this function into the isolated main frame. Keep it
 // self-contained and return only categories and counts. Never return a URL or page text.
-export function inspectDocument() {
+export function inspectDocument(names) {
     const mime = document.contentType;
     const ready = document.readyState;
     const scheme = location.protocol;
@@ -30,6 +31,35 @@ export function inspectDocument() {
         }
     }
 
+    // Read only two short, plain-text sources, and only after finding a
+    // password field. Never walk descendants or read innerText / field values.
+    function signInClaim() {
+        function identify(selector) {
+            const element = Document.prototype.querySelector.call(document, selector);
+            if (!element) return -1;
+            if (element.isContentEditable) return -2;
+            const node = element.firstChild;
+            if (!node) return -1;
+            if (node.nodeType !== 3 || node.nextSibling || node.length > 160) return -2;
+            const line = node.data.trim().replace(/\s+/g, " ").toLowerCase();
+            const phrase = /^(?:sign in|log in) to (?:your )?([a-z0-9]+)(?: account)?$/.exec(line)
+                ?? /^([a-z0-9]+)(?: account)?(?: [|–—-])? (?:sign in|log in|login)$/.exec(line)
+                ?? /^(?:sign in|log in) [|–—-] ([a-z0-9]+)(?: accounts?)?$/.exec(line);
+            return phrase ? names.findIndex(words => words.includes(phrase[1])) : -1;
+        }
+        try {
+            const title = identify("head > title");
+            const heading = identify("h1");
+            if (title === -2 || heading === -2) return "incomplete";
+            if (title < 0 && heading < 0) return "none";
+            if (title >= 0 && heading >= 0 && title !== heading) return "conflict";
+            const source = title < 0 ? "heading" : heading < 0 ? "title" : "both";
+            return { brand: Math.max(title, heading), source };
+        } catch {
+            return "incomplete";
+        }
+    }
+
     function countFields() {
         // Use the browser's implementation even if a named element shadows a document property.
         const inputs = Document.prototype.querySelectorAll.call(document, 'input[type="password" i]');
@@ -45,7 +75,8 @@ export function inspectDocument() {
             if (owner === null) unowned++;
             else owners.add(owner);
         }
-        return { fields, forms: owners.size, unowned, routes: Array.from(owners, destination) };
+        return { fields, forms: owners.size, unowned, routes: Array.from(owners, destination),
+            claim: fields ? signInClaim() : null };
     }
 
     let passwords = null;
@@ -63,10 +94,10 @@ export function inspectDocument() {
 function validCounts(value, scheme) {
     if (value === "limit" || value === "unavailable") return true;
     if (!value || typeof value !== "object" || Array.isArray(value) ||
-        Object.keys(value).sort().join(",") !== "fields,forms,routes,unowned") return false;
+        Object.keys(value).sort().join(",") !== "claim,fields,forms,routes,unowned") return false;
     const { fields, forms, unowned } = value;
     if (![fields, forms, unowned].every(n => Number.isInteger(n) && n >= 0 && n <= 200)) return false;
-    if (!validRoutes(value.routes, forms, scheme)) return false;
+    if (!validClaim(value.claim, fields) || !validRoutes(value.routes, forms, scheme)) return false;
     const associated = fields - unowned;
     return associated === 0 ? forms === 0 : forms > 0 && forms <= associated;
 }
@@ -134,7 +165,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const destinations = doc.getElementById("page-destinations");
     const routes = doc.getElementById("page-routes");
     const guidance = doc.getElementById("page-guidance");
-    const show = (text, detail, tone = "neutral", summary = "", result = null) => {
+    const identity = doc.getElementById("page-identity");
+    const claimTitle = doc.getElementById("page-claim");
+    const claimInfo = doc.getElementById("page-claim-info");
+    const show = (text, detail, tone = "neutral", summary = "", result = null, claim = null) => {
+        identity.hidden = !claim;
+        identity.dataset.tone = claim?.caution ? "caution" : "info";
+        claimTitle.textContent = claim?.title ?? "";
+        claimInfo.textContent = claim?.detail ?? "";
         destinations.hidden = !result;
         destinations.dataset.tone = result?.caution ? "caution" : "info";
         routes.textContent = result?.text ?? "";
@@ -152,7 +190,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     }
 
     const { id, windowId, url } = tab;
-    const scheme = new URL(url).protocol;
+    const { protocol: scheme, hostname } = new URL(url);
     const tabs = api.tabs;
     const removers = [];
     let closed = false;
@@ -223,19 +261,20 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
             if (!await current(run) || closed || attempt !== run) return;
             const frames = await api.scripting.executeScript({
                 target: { tabId: id, frameIds: [0] },
-                world: "ISOLATED", injectImmediately: true, func: inspectDocument
+                world: "ISOLATED", injectImmediately: true, func: inspectDocument, args: [claimNames]
             });
             if (closed || attempt !== run || !await current(run)) return;
             const snapshot = readSnapshot(frames, scheme);
             if (!snapshot) return finish(run, "No usable page details", "Reopen the popup and try again.");
-            finish(run, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords));
+            finish(run, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords),
+                describeClaim(snapshot.passwords?.claim, hostname));
         } catch {
             // Chrome errors can contain addresses. Only display fixed local text.
             finish(run, "Page check unavailable", unavailable);
         }
     }
 
-    show("Ready to check", "Checks the connection, password fields and default form destinations. No field values are read.");
+    show("Ready to check", "Checks the connection and password forms. If a password field exists, checks the title and first heading locally for sign-in claims. No field values are read.");
     button.addEventListener("click", check);
     removers.push(() => button.removeEventListener("click", check));
     button.hidden = false;

@@ -1,4 +1,4 @@
-# Phase 6.3 · Check password form destinations
+# Phase 6.4 · Check sign-in claims and password forms
 
 Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
@@ -11,12 +11,33 @@ snapshot. Closing the popup discards these details.
   in Chrome's isolated world on that tab. There are no permanent host grants,
   automatic content scripts or background worker.
 - The popup compares the active tab, window and address with the original tab
-  before and after the request. The function receives no address or form data.
+  before and after the request. The only argument sent to the isolated check is the list of brand keywords.
   It returns the HTML status, loading state, protocol, secure-context flag
-  and password field counts with default destination categories or an availability status.
-- The function skips subframes and reads no page text, input names or values,
+  and password field counts with destination categories and a sign-in claim result.
+- The check skips subframes. It never reads input names, field values,
   cookies or storage. It makes no network requests. **Check domain age** remains
   a separate action that shares the registrable domain and IP address with a registry.
+
+## How sign-in claims work
+
+If the check finds at least one standard password input, it looks at the first
+`head > title` and first `h1` in the main document. A missing element is allowed.
+Each source must be plain text in one node, at most 160 UTF-16 code units long.
+Editable elements, nested markup, longer sources and read errors produce
+**Brand check incomplete**. With no password field, the identity panel stays
+hidden and the check does not access these text sources.
+
+The check recognizes a small set of full English phrases such as
+`Sign in to GitHub`, `GitHub | Sign in` and `Log in to your PayPal account`.
+A help article or a provider option such as `Sign in with Google` is insufficient.
+The first heading may be hidden. This check cannot verify what a visitor sees.
+
+Raw text stays in the document. The popup receives a catalog index and source
+category, or a fixed status. The popup uses the active tab hostname and the
+existing brand list to check exact domains and dot-separated subdomains.
+The comparison covers the page host only. A different service may handle form
+submissions. Listed domains are incomplete, and compromised pages may be hosted
+on listed domains. No identity result changes the address verdict.
 
 ## How the count works
 
@@ -76,7 +97,25 @@ does not follow redirects, execute page code or contact any destination.
    On `chrome://settings`, expect **Page check unavailable** if Chrome allows
    the popup to open.
 
-## Check eight local scenarios
+## Check five local identity cases
+
+With `npm run lab` running, open `http://127.0.0.1:8080/identity`.
+Select each example, reopen Zeroveyl and click **Check page**. No credentials
+are needed. Where present, the sample password input is hidden, disabled and
+outside any form.
+
+| Case | Expected sign-in identity |
+| --- | --- |
+| Mismatch | GitHub · Domain mismatch |
+| Conflict | Conflicting sign-in claims |
+| Mention | No recognized sign-in claim |
+| Provider | No recognized sign-in claim |
+| No password | Identity section hidden |
+
+Loopback is outside the listed brand domains. The tests use simulated hosts
+for positive matches, including regional domains and official subdomains.
+
+## Check eight local form scenarios
 
 While the server is running, open `http://127.0.0.1:8080/forms/post`. Use the links
 on that page. Reopen Zeroveyl and click **Check page** after each change.
