@@ -1,3 +1,4 @@
+import { validIndicators, describeIndicators } from "./securityIndicators.js";
 import { claimNames, validClaim, describeClaim } from "./signInClaim.js";
 import { validRoutes, describeRoutes } from "./formDestinations.js";
 
@@ -33,8 +34,30 @@ export function inspectDocument(names) {
 
     // Read only two short, plain-text sources, and only after finding a
     // password field. Never walk descendants or read innerText / field values.
-    function signInClaim() {
+    function signInClaim(signals) {
+        function checkPhrase(line) {
+            // A lockout and a call to act immediately describe one pressure signal.
+            if (/^(?:act now or your account will be locked|your account will be (?:locked|suspended) unless you (?:sign in|verify now))[.!]?$/.test(line)) {
+                signals.pressure = "lockout";
+            } else if (signals.pressure === "none" &&
+                /^(?:act now to continue|verify your account immediately|sign in immediately)[.!]?$/.test(line)) {
+                signals.pressure = "urgent";
+            }
+            if (/^(?:please )?(?:enter|provide|share) your (?:payment )?card pin(?: to (?:sign in|continue))?[.!]?$/.test(line)) {
+                signals.pin = true;
+            }
+            if (/^(?:please )?(?:enter|provide|share) your (?:wallet )?(?:recovery|seed) phrase(?: to (?:sign in|continue))?[.!]?$/.test(line)) {
+                signals.recovery = true;
+            }
+        }
         function identify(selector) {
+            try {
+                return readSource(selector);
+            } catch {
+                return -2;
+            }
+        }
+        function readSource(selector) {
             const element = Document.prototype.querySelector.call(document, selector);
             if (!element) return -1;
             if (element.isContentEditable) return -2;
@@ -42,21 +65,34 @@ export function inspectDocument(names) {
             if (!node) return -1;
             if (node.nodeType !== 3 || node.nextSibling || node.length > 160) return -2;
             const line = node.data.trim().replace(/\s+/g, " ").toLowerCase();
+            checkPhrase(line);
             const phrase = /^(?:sign in|log in) to (?:your )?([a-z0-9]+)(?: account)?$/.exec(line)
                 ?? /^([a-z0-9]+)(?: account)?(?: [|–—-])? (?:sign in|log in|login)$/.exec(line)
                 ?? /^(?:sign in|log in) [|–—-] ([a-z0-9]+)(?: accounts?)?$/.exec(line);
             return phrase ? names.findIndex(words => words.includes(phrase[1])) : -1;
         }
+        const title = identify("head > title");
+        const heading = identify("h1");
+        if (title === -2 || heading === -2) return "incomplete";
+        if (title < 0 && heading < 0) return "none";
+        if (title >= 0 && heading >= 0 && title !== heading) return "conflict";
+        const source = title < 0 ? "heading" : heading < 0 ? "title" : "both";
+        return { brand: Math.max(title, heading), source };
+    }
+
+    function hasCodeHint() {
         try {
-            const title = identify("head > title");
-            const heading = identify("h1");
-            if (title === -2 || heading === -2) return "incomplete";
-            if (title < 0 && heading < 0) return "none";
-            if (title >= 0 && heading >= 0 && title !== heading) return "conflict";
-            const source = title < 0 ? "heading" : heading < 0 ? "title" : "both";
-            return { brand: Math.max(title, heading), source };
+            // A hint says nothing about what the user typed or where a code goes.
+            const matches = Document.prototype.querySelectorAll.call(document,
+                'input[autocomplete~="one-time-code" i]');
+            if (matches.length > 200) return null;
+            for (const input of matches) {
+                if (input instanceof HTMLInputElement &&
+                    ["text", "tel", "number", "password"].includes(input.type.toLowerCase())) return true;
+            }
+            return false;
         } catch {
-            return "incomplete";
+            return null;
         }
     }
 
@@ -75,8 +111,9 @@ export function inspectDocument(names) {
             if (owner === null) unowned++;
             else owners.add(owner);
         }
-        return { fields, forms: owners.size, unowned, routes: Array.from(owners, destination),
-            claim: fields ? signInClaim() : null };
+        const signals = { code: hasCodeHint(), pressure: "none", pin: false, recovery: false };
+        const claim = fields ? signInClaim(signals) : null;
+        return { fields, forms: owners.size, unowned, routes: Array.from(owners, destination), claim, signals };
     }
 
     let passwords = null;
@@ -94,9 +131,10 @@ export function inspectDocument(names) {
 function validCounts(value, scheme) {
     if (value === "limit" || value === "unavailable") return true;
     if (!value || typeof value !== "object" || Array.isArray(value) ||
-        Object.keys(value).sort().join(",") !== "claim,fields,forms,routes,unowned") return false;
+        Object.keys(value).sort().join(",") !== "claim,fields,forms,routes,signals,unowned") return false;
     const { fields, forms, unowned } = value;
     if (![fields, forms, unowned].every(n => Number.isInteger(n) && n >= 0 && n <= 200)) return false;
+    if (!validIndicators(value.signals, fields)) return false;
     if (!validClaim(value.claim, fields) || !validRoutes(value.routes, forms, scheme)) return false;
     const associated = fields - unowned;
     return associated === 0 ? forms === 0 : forms > 0 && forms <= associated;
@@ -168,7 +206,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const identity = doc.getElementById("page-identity");
     const claimTitle = doc.getElementById("page-claim");
     const claimInfo = doc.getElementById("page-claim-info");
-    const show = (text, detail, tone = "neutral", summary = "", result = null, claim = null) => {
+    const indicators = doc.getElementById("page-indicators");
+    const indicatorTitle = doc.getElementById("page-indicator-title");
+    const indicatorInfo = doc.getElementById("page-indicator-info");
+    const show = (text, detail, tone = "neutral", summary = "", result = null, claim = null, signals = null) => {
+        indicators.hidden = !signals;
+        indicators.dataset.tone = signals?.caution ? "caution" : "info";
+        indicatorTitle.textContent = signals?.title ?? "";
+        indicatorInfo.textContent = signals?.detail ?? "";
         identity.hidden = !claim;
         identity.dataset.tone = claim?.caution ? "caution" : "info";
         claimTitle.textContent = claim?.title ?? "";
@@ -267,14 +312,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
             const snapshot = readSnapshot(frames, scheme);
             if (!snapshot) return finish(run, "No usable page details", "Reopen the popup and try again.");
             finish(run, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords),
-                describeClaim(snapshot.passwords?.claim, hostname));
+                describeClaim(snapshot.passwords?.claim, hostname), describeIndicators(snapshot.passwords));
         } catch {
             // Chrome errors can contain addresses. Only display fixed local text.
             finish(run, "Page check unavailable", unavailable);
         }
     }
 
-    show("Ready to check", "Checks the connection and password forms. If a password field exists, checks the title and first heading locally for sign-in claims. No field values are read.");
+    show("Ready to check", "Checks the connection, password forms and one-time code hints. On password pages, checks the title and first heading for sign-in claims, pressure and secret requests. No field values are read.");
     button.addEventListener("click", check);
     removers.push(() => button.removeEventListener("click", check));
     button.hidden = false;

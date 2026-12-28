@@ -1,5 +1,5 @@
 // Fixed text examples only. These pages have no active fields or submission path.
-const scenarios = new Map([
+const identities = new Map([
     ["/identity", ["Mismatch", "GitHub | Sign in", "Sign in to GitHub", "GitHub · Domain mismatch"]],
     ["/identity/conflict", ["Conflict", "GitHub | Sign in", "Sign in to Dropbox", "Conflicting sign-in claims"]],
     ["/identity/mention", ["Mention", "GitHub help", "How to sign in to GitHub", "No recognized sign-in claim"]],
@@ -7,13 +7,29 @@ const scenarios = new Map([
     ["/identity/absent", ["No password", "GitHub | Sign in", "Sign in to GitHub", "Identity section hidden"]]
 ]);
 
+const indicators = new Map([
+    ["/signals", ["Routine", "Sign in", "Sign in to see your dashboard.", "No matching warning phrases"]],
+    ["/signals/urgent", ["Urgency", "Sign in", "Act now to continue.", "Urgent wording"]],
+    ["/signals/lockout", ["Lockout", "Sign in", "Act now or your account will be locked.", "Account lockout threat"]],
+    ["/signals/code", ["Code only", "Verification", "Your sign-in code expires in five minutes.", "Check the code request"]],
+    ["/signals/pin", ["Card PIN", "Sign in", "Enter your card PIN.", "Do not share this secret"]],
+    ["/signals/recovery", ["Recovery", "Sign in", "Enter your wallet recovery phrase.", "Do not share this secret"]],
+    ["/signals/combined", ["Combined", "Act now or your account will be locked.", "Enter your card PIN.", "Do not share this secret"]],
+    ["/signals/advice", ["Safety advice", "Safety tips", "Never share a card PIN or recovery phrase.", "No matching warning phrases"]]
+]);
+
 export function identityFixture(path) {
+    const signals = indicators.has(path);
+    const scenarios = signals ? indicators : identities;
     if (!scenarios.has(path)) return null;
     const [name, title, heading, expected] = scenarios.get(path);
     const links = Array.from(scenarios, ([url, [label]]) =>
         `<a href="${url}"${url === path ? ' aria-current="page"' : ""}>${label}</a>`).join("");
-    const field = path === "/identity/absent" ? "" :
-        '<div inert hidden><input type="password" disabled autocomplete="off"></div>';
+    const password = path === "/identity/absent" || path === "/signals/code" ? "" :
+        '<input type="password" disabled autocomplete="off">';
+    const code = path === "/signals/code" || path === "/signals/combined" ?
+        '<input type="text" disabled autocomplete="one-time-code">' : "";
+    const field = password || code ? `<div inert hidden>${password}${code}</div>` : "";
     return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,8 +49,8 @@ section { border:1px solid #293b55; background:#111c30; padding:22px; border-rad
 h1, code { display:block; margin:4px 0 16px; font:16px/1.5 monospace }
 h2 { font-size:21px; margin:6px 0 }
 </style></head><body><main>
-<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.4</small>
-<strong>Sign-in identity test</strong>
+<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; ${signals ? "6.5" : "6.4"}</small>
+<strong>${signals ? "Page security indicators" : "Sign-in identity test"}</strong>
 <p>These are sample phrases on a local test page. No account or password is needed.
 Choose a case and click <b>Check page</b> in Zeroveyl.</p>
 <nav aria-label="Examples">${links}</nav>
@@ -44,6 +60,9 @@ Choose a case and click <b>Check page</b> in Zeroveyl.</p>
 <small>EXPECTED RESULT</small><h2>${expected}</h2>
 </section>${field}
 <p>The address verdict is separate. Local HTTP, the IP address and port can trigger a warning.</p>
-<a href="/forms/post">Form destination tests</a>
+<nav aria-label="More tests">
+<a href="/forms/post">Form destinations</a>
+${signals ? '<a href="/identity">Sign-in identity</a>' : '<a href="/signals">Page security indicators</a>'}
+</nav>
 </main></body></html>`;
 }

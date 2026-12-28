@@ -12,7 +12,8 @@ import { identityFixture } from "./identityFixtures.js";
 import { formFixture } from "./formFixtures.js";
 
 const page = { id: 19, active: true, windowId: 2, url: "https://portal.test/login?private=123#details" };
-const empty = { fields: 0, forms: 0, unowned: 0, routes: [], claim: null };
+const neutral = { code: false, pressure: "none", pin: false, recovery: false };
+const empty = { fields: 0, forms: 0, unowned: 0, routes: [], claim: null, signals: neutral };
 const valid = { html: true, ready: "complete", scheme: "https:", secure: true, passwords: empty };
 const frame = (result = valid) => [{ frameId: 0, result }];
 const trusted = { isTrusted: true };
@@ -33,7 +34,9 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
     const title = {}, note = {}, panel = { dataset: {}, setAttribute(k, v) { this[k] = v; } };
     const fields = {}, destinations = { dataset: {} }, routes = {}, guidance = {};
     const identity = { dataset: {} }, claimTitle = {}, claimInfo = {};
-    const nodes = { "page-identity": identity, "page-claim": claimTitle, "page-claim-info": claimInfo,
+    const indicators = { dataset: {} }, indicatorTitle = {}, indicatorInfo = {};
+    const nodes = { "page-indicators": indicators, "page-indicator-title": indicatorTitle,
+        "page-indicator-info": indicatorInfo, "page-identity": identity, "page-claim": claimTitle, "page-claim-info": claimInfo,
         "page-destinations": destinations, "page-routes": routes, "page-guidance": guidance,
         "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
     const doc = { getElementById: id => nodes[id], defaultView: {
@@ -47,7 +50,7 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         return execute(spec);
     } } };
     setupPageCheck(tab, api, doc, timeout);
-    return { button, title, note, fields, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
+    return { button, title, note, fields, indicators, indicatorTitle, indicatorInfo, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
 class Field {
@@ -91,6 +94,10 @@ function serialized(fn, contentType = "text/html", readyState = "complete", inpu
         }
         querySelectorAll(selector) {
             assert.equal(this, doc);
+            if (selector === 'input[autocomplete~="one-time-code" i]') {
+                if (sources.codes instanceof Error) throw sources.codes;
+                return sources.codes ?? [];
+            }
             assert.equal(selector, 'input[type="password" i]');
             if (inputs instanceof Error) throw inputs;
             return inputs;
@@ -117,6 +124,9 @@ test("the minified probe is self-contained after bundling", async () => {
         minify: true, platform: "browser", target: "chrome120" });
     const fn = runInNewContext(output.outputFiles[0].text + ";Probe.inspectDocument");
     assert.deepEqual(serialized(fn), valid);
+    assert.deepEqual(serialized(fn, "text/html", "complete", [new Field(null)],
+        { h1: "Act now to continue.", codes: [new Field(null, "tel")] }).passwords.signals,
+        { ...neutral, pressure: "urgent", code: true });
     assert.deepEqual(serialized(fn, "text/html", "complete", [new Field(null)],
         { h1: "Sign in to GitHub" }).passwords.claim, { brand: indexOf("github"), source: "heading" });
     assert.deepEqual(serialized(fn, "text/html", "complete", [new Field({})]).passwords,
@@ -275,7 +285,7 @@ test("the manifest grants just activeTab and scripting without standing site acc
 const scan = inputs => serialized(inspectDocument, "text/html", "complete", inputs).passwords;
 const route = (relation = "origin", scheme = "https:", method = "get") => ({ relation, scheme, method });
 const counts = (fields, forms, unowned, routes = Array.from({ length: forms }, () => route())) =>
-    ({ fields, forms, unowned, routes, claim: fields ? "none" : null });
+    ({ fields, forms, unowned, routes, claim: fields ? "none" : null, signals: neutral });
 
 test("form owners are distinct by object identity, including explicitly associated controls", () => {
     const first = {}, second = {};
@@ -558,4 +568,107 @@ test("local identity scenarios have no usable input or submission path", () => {
         else assert.match(html, /<div inert hidden><input type="password" disabled autocomplete="off">/);
     }
     assert.equal(identityFixture("/identity?title=other"), null);
+});
+
+function indicatorsFor(title, heading, codes = []) {
+    return serialized(inspectDocument, "text/html", "complete", [new Field(null)],
+        { "head > title": title, h1: heading, codes }).passwords.signals;
+}
+
+test("pressure wording is case-insensitive, with a single lockout taking priority in either source", () => {
+    const urgent = " ACT now  to continue! ";
+    const threat = "Act now or your account will be locked.";
+    assert.deepEqual(indicatorsFor(urgent), { ...neutral, pressure: "urgent" });
+    for (const pair of [[threat, urgent], [urgent, threat], [threat, threat]]) {
+        assert.deepEqual(indicatorsFor(...pair), { ...neutral, pressure: "lockout" });
+    }
+});
+
+test("explicit secret requests are distinct from safety advice, mentions and normal code expiry", () => {
+    for (const line of ["Never share a card PIN or recovery phrase.", "Your sign-in code expires in five minutes.",
+        "Do not enter your card PIN.", "How to change your card PIN", "Recovery phrase", "Sign in to GitHub"]) {
+        assert.deepEqual(indicatorsFor(line, line), neutral);
+    }
+    assert.deepEqual(indicatorsFor("Please enter your payment card PIN!", "Provide your wallet seed phrase."),
+        { ...neutral, pin: true, recovery: true });
+});
+
+test("a code hint alone does not enable page text access or expose entered values", () => {
+    const reads = [], fieldReads = [];
+    const marker = new Proxy(new Field(null, "tel"), { get(target, key) {
+        fieldReads.push(key);
+        return target[key];
+    } });
+    const result = serialized(inspectDocument, "text/html", "complete", [],
+        { reads, codes: [marker], h1: "Enter your card PIN." });
+    assert.deepEqual(reads, []);
+    assert.deepEqual(fieldReads, ["type"]);
+    assert.deepEqual(result.passwords, { ...empty, signals: { ...neutral, code: true } });
+});
+
+test("unsupported code controls are ignored and incomplete hint checks are explicit", () => {
+    assert.deepEqual(indicatorsFor("", "", [new Field(null, "hidden"), new Field(null, "submit"), {}]), neutral);
+    for (const codes of [new Error("private"), Array(201).fill(null)]) {
+        assert.deepEqual(indicatorsFor("", "", codes), { ...neutral, code: null });
+    }
+});
+
+test("one unreadable source does not suppress a warning in the other or return raw text", () => {
+    const result = serialized(inspectDocument, "text/html", "complete", [new Field(null)],
+        { "head > title": { get firstChild() { throw Error("private"); } }, h1: "Enter your recovery phrase." });
+    assert.equal(result.passwords.claim, "incomplete");
+    assert.equal(result.passwords.signals.recovery, true);
+    assert.doesNotMatch(JSON.stringify(result), /private|phrase|enter your/i);
+});
+
+test("the same two text reads supply both identity and pressure checks", () => {
+    const reads = [];
+    const { passwords } = serialized(inspectDocument, "text/html", "complete", [new Field(null)],
+        { reads, "head > title": "GitHub | Sign in", h1: "Verify your account immediately." });
+    assert.deepEqual(reads, ["head > title", "h1"]);
+    assert.deepEqual(passwords.claim, { brand: indexOf("github"), source: "title" });
+    assert.equal(passwords.signals.pressure, "urgent");
+});
+
+test("raw indicator text, impossible states and extra data are rejected", () => {
+    for (const signals of [undefined, null, {}, [], "secret", { ...neutral, code: "yes" },
+        { ...neutral, pressure: "private" }, { ...neutral, recovery: 1 }, { ...neutral, pin: null },
+        { ...neutral, detail: "text" }, { ...neutral, pressure: "urgent" }, { ...neutral, pin: true }]) {
+        assert.equal(readSnapshot(frame({ ...valid, passwords: { ...empty, signals } }), "https:"), null);
+    }
+});
+
+test("combined warnings preserve guidance and clear on retry or navigation", async () => {
+    const signals = { ...neutral, code: true, pressure: "lockout", pin: true };
+    const results = [{ ...counts(1, 0, 1), signals }, empty, { ...empty, signals: { ...neutral, code: true } }];
+    const ui = popup({ execute: async () => frame({ ...valid, passwords: results.shift() }) });
+    assert.equal(ui.indicators.hidden, true);
+    await ui.button.click(trusted);
+    assert.equal(ui.indicatorTitle.textContent, "Do not share this secret");
+    for (const clue of [/card PIN/, /lockout/, /one-time code/]) assert.match(ui.indicatorInfo.textContent, clue);
+    assert.equal(ui.indicators.dataset.tone, "caution");
+    const retry = ui.button.click(trusted);
+    assert.equal(ui.indicators.hidden, true);
+    await retry;
+    assert.equal(ui.indicators.hidden, true);
+    await ui.button.click(trusted);
+    assert.equal(ui.indicatorTitle.textContent, "Check the code request");
+    assert.equal(ui.identity.hidden, true);
+    ui.tabs.onUpdated.fire(page.id, { status: "loading" });
+    assert.equal(ui.indicators.hidden, true);
+    assert.equal(ui.indicatorTitle.textContent + ui.indicatorInfo.textContent, "");
+});
+
+test("local signal examples cannot receive input or submit information", () => {
+    for (const path of ["", "/code", "/urgent", "/lockout", "/pin", "/recovery", "/combined", "/advice"]) {
+        const html = identityFixture("/signals" + path);
+        assert.match(html, /form-action 'none'/);
+        assert.match(html, /<div inert hidden><input/);
+        assert.doesNotMatch(html, /<form|<button|<script|<img/i);
+        for (const input of html.match(/<input[^>]*>/gi)) {
+            assert.match(input, / disabled/);
+            assert.doesNotMatch(input, / (?:name|value)=/i);
+        }
+    }
+    assert.equal(identityFixture("/signals?message=private"), null);
 });

@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Zeroveyl",
     "version": "0.4.0",
-    "description": "Check URLs and local phishing lists. Review password forms and sign-in claims on demand. Optional domain age lookup.",
+    "description": "Check URLs and local phishing lists. Review password forms, sign-in claims and warning phrases on demand. Optional age lookup.",
     "permissions": [
         "activeTab",
         "scripting"
@@ -11,6 +11,6 @@
         "default_popup": "popup/popup.html",
         "default_title": "Zeroveyl"
     },
-    "version_name": "0.4.0-dev.10",
+    "version_name": "0.4.0-dev.11",
     "options_page": "options/options.html"
 }

@@ -1,4 +1,4 @@
-# Phase 6.4 · Check sign-in claims and password forms
+# Phase 6.5 · Check page security indicators
 
 Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
@@ -13,10 +13,34 @@ snapshot. Closing the popup discards these details.
 - The popup compares the active tab, window and address with the original tab
   before and after the request. The only argument sent to the isolated check is the list of brand keywords.
   It returns the HTML status, loading state, protocol, secure-context flag
-  and password field counts with destination categories and a sign-in claim result.
+  and password field counts with destination categories, a sign-in claim result and indicator flags.
 - The check skips subframes. It never reads input names, field values,
   cookies or storage. It makes no network requests. **Check domain age** remains
   a separate action that shares the registrable domain and IP address with a registry.
+
+## Page security indicators
+
+Click **Check page** to run the checks once. When a password field is present,
+the title and first heading supply both the brand and wording checks. The popup
+receives categories only. It does not receive page text or entered values.
+
+- A small set of complete English phrases covers urgency and account lockout.
+  Lockout takes priority over urgency. An example is “Act now or your account
+  will be locked.”
+- Explicit requests for a card PIN or a recovery phrase take priority over
+  pressure. All applicable explanations remain visible. A safety reminder like
+  “Never share a card PIN or recovery phrase” does not match a request.
+- A separate check looks for the `one-time-code` autocomplete token on text,
+  telephone, number or password inputs. A hint prompts the user to check that
+  they initiated the sign-in. This is common in legitimate authentication.
+  Code-only pages do not enable title or heading inspection.
+- This check ignores the page body, field labels and placeholders. It does not
+  establish visibility or intent. Disabled controls and controls in hidden
+  containers can still match. More than 200 code hint matches or an error
+  makes the code check unavailable. The existing password scan limit still applies.
+
+A page may use other wording, languages or controls. No matching phrase does
+not prove safety. The indicators stay separate from the address verdict.
 
 ## How sign-in claims work
 
@@ -96,6 +120,27 @@ does not follow redirects, execute page code or contact any destination.
 5. On a loaded HTTPS web page, expect **HTML page · HTTPS · Loaded** for HTML.
    On `chrome://settings`, expect **Page check unavailable** if Chrome allows
    the popup to open.
+
+## Check eight local indicator cases
+
+With `npm run lab` running, open `http://127.0.0.1:8080/signals`. Select a
+case, reopen the extension and choose **Check page**. All inputs are disabled,
+unnamed and hidden. No data can be submitted.
+
+| Example | Expected indicator |
+| --- | --- |
+| Routine | No matching warning phrases |
+| Urgency | Urgent wording |
+| Lockout | Account lockout threat |
+| Code only | Check the code request |
+| Card PIN | Do not share this secret |
+| Recovery | Do not share this secret |
+| Combined | Do not share this secret |
+| Safety advice | No matching warning phrases |
+
+The combined case should mention the PIN, the lockout threat and the code
+hint. The code-only example should show zero password fields and no sign-in
+identity. Click **Check again** and verify that messages do not accumulate.
 
 ## Check five local identity cases
 

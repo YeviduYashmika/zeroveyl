@@ -438,17 +438,19 @@ footer p {
     color: #cbd5e1;
 }
 #page-fields::first-line { font-size: 12px; font-weight: 600; color: var(--text); }
-#page-identity, #page-destinations {
+#page-indicators, #page-identity, #page-destinations {
     margin: 8px 0;
     padding: 9px 10px;
     border-left: 3px solid #67e8f9;
     background: #0b1626;
     border-radius: 5px;
 }
+#page-indicators[data-tone="caution"],
 #page-identity[data-tone="caution"] { border-color: var(--suspicious); background: #2b2126; }
+#page-indicators[data-tone="caution"] #page-indicator-title,
 #page-identity[data-tone="caution"] #page-claim { color: #ffd079; }
-#page-claim { font-size: 13px; font-weight: 600; margin: 4px 0; }
-#page-claim-info { margin: 0; font-size: 11px; color: #cbd5e1; overflow-wrap: anywhere; }
+#page-indicator-title, #page-claim { font-size: 13px; font-weight: 600; margin: 4px 0; }
+#page-indicator-info, #page-claim-info { margin: 0; font-size: 11px; color: #cbd5e1; overflow-wrap: anywhere; }
 #page-destinations[data-tone="caution"] { border-color: var(--suspicious); }
 #page-routes { white-space: pre-line; font-size: 12px; font-weight: 600; margin: 4px 0; }
 #page-guidance { font-size: 11px; margin: 0; color: #cbd5e1; }
