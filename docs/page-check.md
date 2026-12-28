@@ -1,8 +1,41 @@
-# Phase 6.6 · Combine address and page warnings
+# Phase 6.7 · Understand the popup
 
 Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
+
+## Read a result
+
+The top panel groups the verdict, hostname, main reason, scope and recommended
+action. An address warning can show its leading finding directly. For example,
+a local test address can show an IP address warning. Check the complete list
+before deciding why the page was flagged.
+
+- **Page details** expands the local inspection results. Clicking the row does
+  not run a check. Only **Check page** or **Check again** requests a snapshot.
+  The closed row can still show an important warning or code reminder.
+- **Security findings** counts the findings currently displayed. URL and Domain
+  identify address evidence, Page identifies the on-demand check, List identifies
+  a local list match and Age identifies registration evidence. The count is
+  neither a score nor a probability. Entries keep their original priority.
+- **Domain intelligence** appears when a registrable domain is available.
+  Opening it reveals any suspected brand and the registry disclosure. Only
+  **Check domain age** contacts the registry. Its response can change the verdict.
+- **Phishing list** shows the lookup status. Use **Manage list** to open settings.
+
+Use Tab to move through the rows and buttons. Press Enter or Space to expand
+or close a focused row. The sections stay open during a recheck. Closing the
+popup resets the view. Visible labels distinguish the risk levels without color.
+
+### Check the layout locally
+
+Run the lab as described below. With no list match, open the **Combined** case
+at `http://127.0.0.1:8080/signals/combined`. Expect **Suspicious** and three
+URL findings before inspection. Expand **Security findings**, then use **Check
+page**. Expect **High Risk**, a card PIN warning and **Page 3 · URL 2**. The
+three page entries cover the PIN request, lockout threat and connection. The
+other two concern the IP address and port. The disabled field has no owner,
+so the scope says **Partial page check**. A second check should keep five entries.
 
 ## How the verdict changes
 
@@ -158,7 +191,8 @@ does not follow redirects, execute page code or contact any destination.
 ## Check eight local indicator cases
 
 With `npm run lab` running, open `http://127.0.0.1:8080/signals`. Select a
-case, reopen the extension and choose **Check page**. All inputs are disabled,
+case, reopen the extension, choose **Check page** and expand **Page details**.
+All inputs are disabled,
 unnamed and hidden. No data can be submitted. With no list match, the local
 IP address, HTTP and port 8080 normally start at **Suspicious**. A partial
 check is expected for the disabled password inputs outside a form.
@@ -181,7 +215,8 @@ identity. Click **Check again** and verify that messages do not accumulate.
 ## Check five local identity cases
 
 With `npm run lab` running, open `http://127.0.0.1:8080/identity`.
-Select each example, reopen Zeroveyl and click **Check page**. No credentials
+Select each example, reopen Zeroveyl, click **Check page** and expand
+**Page details**. No credentials
 are needed. Where present, the sample password input is hidden, disabled and
 outside any form.
 
@@ -200,7 +235,8 @@ for positive matches, including regional domains and official subdomains.
 ## Check eight local form scenarios
 
 While the server is running, open `http://127.0.0.1:8080/forms/post`. Use the links
-on that page. Reopen Zeroveyl and click **Check page** after each change.
+on that page. Reopen Zeroveyl, click **Check page** and expand **Page details**
+after each change.
 
 | Scenario | Password fields | Expected default destination |
 | --- | --- | --- |

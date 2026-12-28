@@ -30,5 +30,6 @@ export function describeIndicators(passwords) {
     else if (notes.length) title = "Indicator check incomplete";
     else notes.push("Only selected English phrases are recognized. This does not establish safety.");
 
-    return { title, detail: notes.join(" "), caution: recovery || pin || pressure !== "none" };
+    return { title, detail: notes.join(" "), caution: recovery || pin || pressure !== "none",
+        reminder: code !== false || passwords.claim === "incomplete" };
 }

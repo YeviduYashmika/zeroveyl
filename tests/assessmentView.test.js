@@ -1,0 +1,136 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { analyzeWebsite } from "../detection/analysisEngine.js";
+import { classifyRisk } from "../detection/riskEngine.js";
+import { applyDomainAge } from "../detection/domainAge.js";
+import { combineAssessment } from "../detection/combinedAssessment.js";
+import { renderAssessment } from "../popup/assessmentView.js";
+import { createVerdictSession } from "../popup/verdictSession.js";
+
+const html = readFileSync(new URL("../popup/popup.html", import.meta.url), "utf8");
+const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
+const analysis = analyzeWebsite("https://portal.test/private?code=1234#fragment");
+const local = analyzeWebsite("http://127.0.0.1:8080/signals");
+const secret = {
+    html: true, ready: "complete", scheme: "http:", secure: true,
+    passwords: { fields: 1, forms: 0, unowned: 1, routes: [], claim: "none",
+        signals: { pressure: "lockout", recovery: false, pin: true, code: true } }
+};
+
+// Model only the DOM operations used by the view, using IDs from the shipped markup.
+function popup() {
+    const element = () => ({
+        children: [], dataset: {}, textContent: "", hidden: false,
+        setAttribute(key, value) { this[key] = value; },
+        replaceChildren() { this.children = []; },
+        appendChild(child) { this.children.push(child); },
+        append(...items) { this.children.push(...items); },
+        set innerHTML(_) { throw Error("Unexpected markup"); }
+    });
+    const elements = new Map(ids.map(id => [id, element()]));
+    const get = id => elements.get(id);
+    const doc = { createElement: element, getElementById: get };
+    const show = (result, info = analysis, status = "empty", scope) =>
+        renderAssessment(doc, result, info?.hostname ?? "Unavailable", info, status, scope);
+    return { get, show, rows: () => get("security-findings").children };
+}
+
+test("popup sections are native disclosures with an independent check button", () => {
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ["page-details", "findings-panel", "domain-panel"]) {
+        assert.match(html, new RegExp('<details id="' + id + '"[^>]*>\\s*<summary>'));
+    }
+    for (const [, text] of html.matchAll(/<summary>([\s\S]*?)<\/summary>/g)) assert.doesNotMatch(text, /<button/);
+    assert.match(html, /<\/details>\s*<button type="button" id="inspect-page"/);
+    for (const [, references] of html.matchAll(/aria-(?:labelledby|describedby)="([^"]+)"/g)) {
+        for (const id of references.split(" ")) assert.ok(ids.includes(id));
+    }
+    assert.doesNotMatch(html, /https?:\/\/|onclick=|<script(?![^>]*src="popup.bundle.js")/);
+});
+
+test("a low rating identifies the address scope and never displays path or query data", () => {
+    const ui = popup();
+    ui.show(classifyRisk(analysis));
+    assert.equal(ui.get("risk-status").textContent, "Low Risk");
+    assert.equal(ui.get("risk-scope").textContent, "Address checks");
+    assert.equal(ui.get("website-domain").textContent, "portal.test");
+    assert.equal(ui.get("registrable-domain").textContent, "portal.test");
+    assert.equal(ui.get("finding-count").hidden, true);
+    assert.match(ui.get("finding-summary").textContent, /completed checks/);
+    assert.doesNotMatch(ids.map(id => ui.get(id).textContent).join(" "), /private|1234|fragment/);
+});
+
+test("combined findings have readable sources and retain their priority on repeat renders", () => {
+    const ui = popup();
+    const session = createVerdictSession(ui.show);
+    session.setAddress({ analysis: local, assessment: classifyRisk(local), listStatus: "empty" });
+    assert.equal(ui.get("finding-summary").textContent, "URL 3");
+    assert.equal(ui.get("risk-description").textContent, local.findings[0].message);
+    ui.get("findings-panel").open = true;
+    for (let i = 0; i < 2; i++) session.onPage("checked", secret);
+    assert.equal(ui.get("findings-panel").open, true);
+    assert.equal(ui.get("risk-status").textContent, "High Risk");
+    assert.match(ui.get("risk-description").textContent, /card PIN/);
+    assert.match(ui.get("risk-scope").textContent, /Partial page check.*Suspicious/);
+    assert.equal(ui.get("finding-count").textContent, "5");
+    assert.equal(ui.get("finding-summary").textContent, "Page 3 · URL 2");
+    assert.deepEqual(ui.rows().map(row => row.children[0].textContent), ["Page", "Page", "Page", "URL", "URL"]);
+    session.onPage("failed");
+    assert.match(ui.get("risk-scope").textContent, /Previous page result/);
+    assert.equal(ui.rows().length, 5);
+});
+
+test("exact list matches remain first and retain their own reason", () => {
+    const ui = popup();
+    const match = classifyRisk(local, "match");
+    ui.show(combineAssessment(match, secret, local.hostname), local, "match");
+    assert.equal(ui.get("risk-status").textContent, "Reported Phishing");
+    assert.equal(ui.get("risk-description").textContent, match.description);
+    assert.equal(ui.rows()[0].children[0].textContent, "List");
+    assert.equal(ui.get("list-status").dataset.warning, "true");
+    assert.equal(ui.get("recommendation").textContent, match.recommendation);
+});
+
+test("unknown, expired and unavailable checks avoid a reassuring empty state", () => {
+    const ui = popup();
+    for (const status of ["expired", "unavailable"]) {
+        ui.show(classifyRisk(analysis, status), analysis, status);
+        assert.equal(ui.get("list-status").dataset.warning, "true");
+        assert.equal(ui.get("finding-summary").textContent, "Assessment incomplete");
+        assert.equal(ui.get("finding-count").hidden, true);
+    }
+    ui.show(classifyRisk(analysis));
+    assert.equal(ui.get("list-status").dataset.warning, "false");
+});
+
+test("registration details persist across renders of the same domain and clear on invalidation", () => {
+    const ui = popup();
+    const info = analyzeWebsite("https://www.facedook.com/path");
+    const aged = applyDomainAge(classifyRisk(info), 1);
+    ui.get("age-info").textContent = "Age result";
+    ui.get("domain-panel").open = true;
+    ui.show(aged, info);
+    assert.equal(ui.get("age-info").textContent, "Age result");
+    assert.equal(ui.get("domain-panel").open, true);
+    assert.equal(ui.get("finding-summary").textContent, "Age 1 · Domain 1");
+    assert.equal(ui.get("suspected-brand").textContent, "Facebook");
+    assert.ok(ui.get("official-domains").children.length > 0);
+    ui.show(classifyRisk(null), null, "skipped", "Page changed");
+    assert.equal(ui.get("domain-panel").hidden, true);
+    assert.equal(ui.get("domain-panel").open, false);
+    assert.equal(ui.get("age-info").textContent, "");
+    assert.equal(ui.get("official-domains").children.length, 0);
+    assert.equal(ui.get("finding-count").textContent, "");
+    assert.equal(ui.get("risk-scope").textContent, "Page changed");
+});
+
+test("host and finding text stay literal, even for unexpected source names", () => {
+    const ui = popup();
+    const literal = "<b>sample</b>";
+    ui.show({ ...classifyRisk(analysis), findings: [{ source: "__proto__", message: literal, severity: "low" }] },
+        { ...analysis, hostname: literal });
+    assert.equal(ui.get("website-domain").textContent, literal);
+    assert.equal(ui.rows()[0].children[0].textContent, "Other");
+    assert.equal(ui.rows()[0].children[1].textContent, literal);
+});

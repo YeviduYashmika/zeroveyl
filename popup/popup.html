@@ -1,177 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-    <title>Zeroveyl</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zeroveyl · Security check</title>
     <link rel="stylesheet" href="popup.css">
 </head>
-
 <body>
-
     <header>
-        <h1>ZERO<span>VEYL</span></h1>
-        <p class="subtitle">Intelligent Phishing Defense</p>
+        <h1>
+            <svg class="mark" viewBox="0 0 28 28" aria-hidden="true">
+                <path fill="#55e8e0" d="M2 3h24l-5 6H2zM7 19h19v6H2z"/>
+                <path fill="#17acbf" d="M18 3h8L10 25H2z"/>
+                <path fill="#b2fff7" d="M18 3h8l-4.4 6h-8z"/>
+            </svg>
+            ZERO<span>VEYL</span>
+        </h1>
+        <span class="local">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M9 10l2 2 4-4"/></svg>
+            Local checks
+        </span>
     </header>
 
     <main>
-
-        <!-- Security verdict -->
-        <section id="verdict-panel"
-                 class="panel verdict-panel unknown"
-                 aria-live="polite">
-
-            <div id="risk-icon" class="risk-icon">
-                <svg viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
-
-                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
-
-                    <path id="risk-symbol"
-                          d="M12 8v4 M12 16h.01"/>
-
-                </svg>
+        <section id="verdict-panel" class="verdict-panel unknown" aria-live="polite" aria-atomic="true">
+            <div class="identity">
+                <div class="shield">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+                        <path id="risk-symbol" d="M12 8v4 M12 16h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 id="risk-status">Analyzing…</h2>
+                    <p id="website-domain" dir="ltr">Reading the address…</p>
+                </div>
             </div>
-
-            <h2 id="risk-status">Analyzing...</h2>
-
-            <p id="website-domain">Loading website...</p>
-
+            <p id="risk-description">Checking the address locally.</p>
             <p id="risk-scope">Address checks</p>
-
-            <p id="risk-description" class="description">
-                Performing local website security analysis.
-            </p>
-
+            <div class="action">
+                <h3>Recommended action</h3>
+                <p id="recommendation">Please wait.</p>
+            </div>
         </section>
 
-        <div class="list-check">
-            <span id="list-status" role="status">List check pending…</span>
-            <button type="button" id="manage-list">Manage list</button>
-        </div>
-
-        <!-- Recommended action -->
-        <section class="panel">
-
-            <h3 class="label">RECOMMENDED ACTION</h3>
-
-            <p id="recommendation">
-                Please wait.
-            </p>
-
-        </section>
-
-        <section id="page-check" class="panel" aria-labelledby="page-label">
-            <div class="page-heading">
-                <h3 id="page-label" class="label">PAGE DETAILS</h3>
+        <div class="checks">
+            <section id="page-check" aria-labelledby="page-label">
+                <details id="page-details">
+                    <summary>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14 5h5m-5 3h8"/></svg>
+                        <span class="copy">
+                            <span class="title" id="page-label">Page details</span>
+                            <span id="page-summary" role="status">Page check unavailable</span>
+                            <span id="page-highlight" hidden></span>
+                        </span>
+                    </summary>
+                    <div class="inside">
+                        <p id="page-info">Reopen the popup on a regular web page.</p>
+                        <p id="page-fields" hidden></p>
+                        <div id="page-indicators" hidden>
+                            <h4>Page security indicators</h4>
+                            <p id="page-indicator-title"></p>
+                            <p id="page-indicator-info"></p>
+                        </div>
+                        <div id="page-identity" hidden>
+                            <h4>Sign-in identity</h4>
+                            <p id="page-claim"></p>
+                            <p id="page-claim-info"></p>
+                        </div>
+                        <div id="page-destinations" hidden>
+                            <h4>Default form destinations</h4>
+                            <p id="page-routes"></p>
+                            <p id="page-guidance"></p>
+                        </div>
+                    </div>
+                </details>
                 <button type="button" id="inspect-page" aria-describedby="page-info" hidden>Check page</button>
-            </div>
-            <div role="status" aria-atomic="true">
-                <p id="page-summary">Page check unavailable</p>
-                <p id="page-fields" hidden></p>
-                <div id="page-indicators" hidden>
-                    <h4 class="label">PAGE SECURITY INDICATORS</h4>
-                    <p id="page-indicator-title"></p>
-                    <p id="page-indicator-info"></p>
-                </div>
-                <div id="page-identity" hidden>
-                    <h4 class="label">SIGN-IN IDENTITY</h4>
-                    <p id="page-claim"></p>
-                    <p id="page-claim-info"></p>
-                </div>
-                <div id="page-destinations" hidden>
-                    <h4 class="label">DEFAULT FORM DESTINATIONS</h4>
-                    <p id="page-routes"></p>
-                    <p id="page-guidance"></p>
-                </div>
-                <p id="page-info">Reopen the popup on a regular web page.</p>
-            </div>
-        </section>
+            </section>
 
-        <!-- Domain intelligence -->
-        <section id="domain-panel"
-                class="panel domain-panel"
-                hidden>
-
-            <h3 class="label">DOMAIN INTELLIGENCE</h3>
-
-            <div class="domain-field">
-
-                <span class="domain-label">
-                    Actual registrable domain
-                </span>
-
-                <p id="registrable-domain"
-                class="domain-value"></p>
-
-            </div>
-
-            <div class="domain-field" id="registration">
-                <button type="button" id="check-age" aria-describedby="age-info" hidden>
-                    Check domain age
-                </button>
-                <p id="age-info" role="status"></p>
-            </div>
-
-            <div id="brand-details" hidden>
-
-                <div class="domain-field">
-
-                    <span class="domain-label">
-                        Suspected brand
+            <details id="findings-panel">
+                <summary>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16"/></svg>
+                    <span class="copy">
+                        <span class="title">Security findings</span>
+                        <span id="finding-summary">Waiting for results</span>
                     </span>
+                    <span id="finding-count" hidden></span>
+                </summary>
+                <ul id="security-findings" class="inside"></ul>
+            </details>
 
-                    <p id="suspected-brand"
-                    class="domain-value"></p>
-
-                </div>
-
-                <div class="domain-field">
-
-                    <span class="domain-label">
-                        Recognized brand domains
+            <details id="domain-panel" hidden>
+                <summary>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+                    <span class="copy">
+                        <span class="title">Domain intelligence</span>
+                        <span id="registrable-domain" dir="ltr"></span>
                     </span>
-
-                    <ul id="official-domains"
-                        class="official-domains"></ul>
-
+                </summary>
+                <div class="inside">
+                    <p>The registrable domain is shown above. A familiar name alone cannot verify this site.</p>
+                    <div id="brand-details" hidden>
+                        <h4>Suspected brand</h4>
+                        <p id="suspected-brand"></p>
+                        <h4>Recognized brand domains</h4>
+                        <ul id="official-domains" dir="ltr"></ul>
+                    </div>
+                    <div id="registration">
+                        <h4>Optional registry lookup</h4>
+                        <p id="age-info" role="status"></p>
+                        <button type="button" id="check-age" aria-describedby="age-info" hidden>Check domain age</button>
+                    </div>
                 </div>
+            </details>
 
+            <div class="list-check">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+                <div class="copy">
+                    <h3 class="title">Phishing list</h3>
+                    <span id="list-status" role="status">List check pending…</span>
+                </div>
+                <button type="button" id="manage-list">Manage list</button>
             </div>
-
-        </section>
-
-        <!-- Security findings -->
-        <section class="panel">
-
-            <h3 class="label">SECURITY FINDINGS</h3>
-
-            <ul id="security-findings"
-                class="findings-list">
-                <li>Analysis in progress...</li>
-            </ul>
-
-        </section>
-
-        
-        <p class="privacy-note">
-            URL, list and page checks stay on this device.
-        </p>
-
+        </div>
     </main>
-
-    <footer>
-        <p>Unmask deception. Secure every click.</p>
-        <p id="extension-version"></p>
-    </footer>
-
+    <footer><span>Page checks stay on this device</span><span id="extension-version"></span></footer>
     <script type="module" src="popup.bundle.js"></script>
-
 </body>
 </html>

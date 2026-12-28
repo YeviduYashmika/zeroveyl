@@ -145,6 +145,18 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 6.7 · Read the popup
+
+The verdict, hostname, main reason and recommended action appear together.
+The scope line shows whether a page check contributed. The optional **Check page**
+button works even with **Page details** closed. Expand the row for field counts,
+sign-in indicators, form destinations and limitations.
+
+Expand **Security findings** to see why Zeroveyl warned. Each row identifies its
+source. The number counts findings, not risk points. **Domain intelligence** shows
+the registrable domain when available. Expand it to review any suspected brand and
+the disclosure for the optional registry lookup. **Manage list** opens settings.
+
 ### Phase 6.6 · Combine address and page warnings
 
 Open the popup on a regular web page. Under **Page details**, choose **Check page**.

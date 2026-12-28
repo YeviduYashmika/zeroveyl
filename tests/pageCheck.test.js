@@ -35,7 +35,8 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
     const fields = {}, destinations = { dataset: {} }, routes = {}, guidance = {};
     const identity = { dataset: {} }, claimTitle = {}, claimInfo = {};
     const indicators = { dataset: {} }, indicatorTitle = {}, indicatorInfo = {};
-    const nodes = { "page-indicators": indicators, "page-indicator-title": indicatorTitle,
+    const highlight = {};
+    const nodes = { "page-highlight": highlight, "page-indicators": indicators, "page-indicator-title": indicatorTitle,
         "page-indicator-info": indicatorInfo, "page-identity": identity, "page-claim": claimTitle, "page-claim-info": claimInfo,
         "page-destinations": destinations, "page-routes": routes, "page-guidance": guidance,
         "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
@@ -51,7 +52,7 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
     } } };
     const events = [];
     setupPageCheck(tab, api, doc, timeout, (event, value) => events.push([event, value]));
-    return { events, button, title, note, fields, indicators, indicatorTitle, indicatorInfo, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
+    return { highlight, events, button, title, note, fields, indicators, indicatorTitle, indicatorInfo, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
 class Field {
@@ -433,6 +434,7 @@ test("the popup groups routes and explains GET and HTTP without exposing the tar
     await ui.button.click(trusted);
     assert.equal(ui.destinations.hidden, false);
     assert.equal(ui.destinations.dataset.tone, "caution");
+    assert.equal(ui.highlight.textContent, "Review form destinations");
     assert.match(ui.routes.textContent, /2 × Different host · HTTP · GET/);
     assert.match(ui.routes.textContent, /Same origin · HTTPS · POST/);
     assert.match(ui.routes.textContent, /unassociated/);
@@ -651,18 +653,22 @@ test("combined warnings preserve guidance and clear on retry or navigation", asy
     assert.equal(ui.indicators.hidden, true);
     await ui.button.click(trusted);
     assert.equal(ui.indicatorTitle.textContent, "Do not share this secret");
+    assert.equal(ui.highlight.textContent, "Do not share this secret");
     for (const clue of [/card PIN/, /lockout/, /one-time code/]) assert.match(ui.indicatorInfo.textContent, clue);
     assert.equal(ui.indicators.dataset.tone, "caution");
     const retry = ui.button.click(trusted);
     assert.equal(ui.indicators.hidden, true);
+    assert.equal(ui.highlight.hidden, true);
     await retry;
     assert.equal(ui.indicators.hidden, true);
     await ui.button.click(trusted);
     assert.equal(ui.indicatorTitle.textContent, "Check the code request");
+    assert.equal(ui.highlight.textContent, "Check the code request");
     assert.equal(ui.identity.hidden, true);
     ui.tabs.onUpdated.fire(page.id, { status: "loading" });
     assert.equal(ui.indicators.hidden, true);
     assert.equal(ui.indicatorTitle.textContent + ui.indicatorInfo.textContent, "");
+    assert.equal(ui.highlight.textContent, "");
 });
 
 test("local signal examples cannot receive input or submit information", () => {

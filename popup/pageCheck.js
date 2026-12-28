@@ -199,6 +199,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const button = doc.getElementById("inspect-page");
     const title = doc.getElementById("page-summary");
     const note = doc.getElementById("page-info");
+    const highlight = doc.getElementById("page-highlight");
     const fields = doc.getElementById("page-fields");
     const destinations = doc.getElementById("page-destinations");
     const routes = doc.getElementById("page-routes");
@@ -210,6 +211,12 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const indicatorTitle = doc.getElementById("page-indicator-title");
     const indicatorInfo = doc.getElementById("page-indicator-info");
     const show = (text, detail, tone = "neutral", summary = "", result = null, claim = null, signals = null) => {
+        // Keep the most important page detail visible even with the row closed.
+        const headline = signals?.caution ? signals.title : claim?.caution ? claim.title :
+            result?.caution ? "Review form destinations" :
+            signals?.reminder ? signals.title : "";
+        highlight.textContent = headline;
+        highlight.hidden = !headline;
         indicators.hidden = !signals;
         indicators.dataset.tone = signals?.caution ? "caution" : "info";
         indicatorTitle.textContent = signals?.title ?? "";
