@@ -429,6 +429,15 @@ footer p {
 #page-summary { margin: 6px 0 2px; font-weight: bold; font-size: 12px; }
 #page-check[data-tone="info"] #page-summary { color: #67e8f9; }
 #page-check[data-tone="caution"] #page-summary { color: var(--suspicious); }
+#page-fields {
+    margin: 7px 0;
+    padding: 7px 0;
+    border-block: 1px solid var(--border);
+    white-space: pre-line;
+    font-size: 11px;
+    color: #cbd5e1;
+}
+#page-fields::first-line { font-size: 12px; font-weight: 600; color: var(--text); }
 #page-info { margin: 0; color: #cbd5e1; font-size: 11px; line-height: 1.5; }
 #inspect-page { padding: 6px 10px; background: #123846; border: 1px solid #3aa7b8;
     border-radius: 6px; font: 600 12px/1.4 Arial, sans-serif; color: #9af6ff; cursor: pointer; }

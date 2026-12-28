@@ -1,5 +1,5 @@
 // Chrome serializes this function into the isolated main frame. Keep it
-// self-contained and return categories only. Never return a URL or page text.
+// self-contained and return only categories and counts. Never return a URL or page text.
 export function inspectDocument() {
     const mime = document.contentType;
     const ready = document.readyState;
@@ -7,7 +7,46 @@ export function inspectDocument() {
     const secure = globalThis.isSecureContext;
     if (typeof mime !== "string" || !["loading", "interactive", "complete"].includes(ready) ||
         !["http:", "https:"].includes(scheme) || typeof secure !== "boolean") return null;
-    return { html: mime === "text/html" || mime === "application/xhtml+xml", ready, scheme, secure };
+    const html = mime === "text/html" || mime === "application/xhtml+xml";
+
+    function countFields() {
+        // Use the browser's implementation even if a named element shadows a document property.
+        const inputs = Document.prototype.querySelectorAll.call(document, 'input[type="password" i]');
+        // Bound the owner lookups. A partial count could mislead the user.
+        if (inputs.length > 200) return "limit";
+        const owners = new Set();
+        let fields = 0, unowned = 0;
+        for (const input of inputs) {
+            if (!(input instanceof HTMLInputElement) || input.type.toLowerCase() !== "password") continue;
+            fields++;
+            // The browser resolves form="…" even when the input lives outside the form.
+            const owner = input.form;
+            if (owner === null) unowned++;
+            else owners.add(owner);
+        }
+        return { fields, forms: owners.size, unowned };
+    }
+
+    let passwords = null;
+    if (html) {
+        try {
+            passwords = countFields();
+        } catch {
+            passwords = "unavailable";
+        }
+    }
+    return { html, ready, scheme, secure, passwords };
+}
+
+// Chrome returns plain JSON. Reject extra properties and impossible combinations.
+function validCounts(value) {
+    if (value === "limit" || value === "unavailable") return true;
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.keys(value).sort().join(",") !== "fields,forms,unowned") return false;
+    const { fields, forms, unowned } = value;
+    if (![fields, forms, unowned].every(n => Number.isInteger(n) && n >= 0 && n <= 200)) return false;
+    const associated = fields - unowned;
+    return associated === 0 ? forms === 0 : forms > 0 && forms <= associated;
 }
 
 function supportedPage(tab) {
@@ -28,11 +67,27 @@ export function readSnapshot(frames, expectedScheme) {
     if (!Array.isArray(frames) || frames.length !== 1 || frames[0]?.frameId !== 0) return null;
     const value = frames[0].result;
     if (!value || typeof value !== "object" || Array.isArray(value) ||
-        Object.keys(value).sort().join(",") !== "html,ready,scheme,secure" ||
+        Object.keys(value).sort().join(",") !== "html,passwords,ready,scheme,secure" ||
         typeof value.html !== "boolean" || typeof value.secure !== "boolean" ||
         !["http:", "https:"].includes(value.scheme) || value.scheme !== expectedScheme ||
         !["loading", "interactive", "complete"].includes(value.ready)) return null;
-    return { html: value.html, ready: value.ready, scheme: value.scheme, secure: value.secure };
+    const { html, ready, scheme, secure, passwords } = value;
+    if (html ? !validCounts(passwords) : passwords !== null) return null;
+    return { html, ready, scheme, secure, passwords };
+}
+
+function describeFields({ passwords, ready }) {
+    if (passwords === null) return "Password check skipped for this document type.";
+    if (passwords === "limit") return "Too many matching inputs to count. Limit of 200 exceeded.";
+    if (passwords === "unavailable") return "Password field count unavailable.";
+    const { fields, forms, unowned } = passwords;
+    const parts = [fields === 1 ? "1 password field" : fields + " password fields"];
+    if (forms) parts.push(forms === 1 ? "1 form" : forms + " forms");
+    if (unowned) parts.push(unowned + " without a form");
+    const scope = ready === "complete" ?
+        "Main document only. Frames and shadow DOM are excluded." :
+        "Main document only. Check again after loading.";
+    return parts.join(" · ") + "\n" + scope;
 }
 
 function describe(snapshot) {
@@ -53,7 +108,10 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     const button = doc.getElementById("inspect-page");
     const title = doc.getElementById("page-summary");
     const note = doc.getElementById("page-info");
-    const show = (text, detail, tone = "neutral") => {
+    const fields = doc.getElementById("page-fields");
+    const show = (text, detail, tone = "neutral", summary = "") => {
+        fields.textContent = summary;
+        fields.hidden = !summary;
         title.textContent = text;
         note.textContent = detail;
         panel.dataset.tone = tone;
@@ -129,7 +187,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
         attempt = run;
         button.disabled = true;
         panel.setAttribute("aria-busy", "true");
-        show("Checking this page…", "Reading document and connection details locally.");
+        show("Checking this page…", "Checking the main document locally.");
         run.timer = setTimeout(() => finish(run, "Page check timed out",
             "No result was used. Try again after the page loads."), timeoutMs);
         try {
@@ -141,14 +199,14 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
             if (closed || attempt !== run || !await current(run)) return;
             const snapshot = readSnapshot(frames, scheme);
             if (!snapshot) return finish(run, "No usable page details", "Reopen the popup and try again.");
-            finish(run, ...describe(snapshot));
+            finish(run, ...describe(snapshot), describeFields(snapshot));
         } catch {
             // Chrome errors can contain addresses. Only display fixed local text.
             finish(run, "Page check unavailable", unavailable);
         }
     }
 
-    show("Ready to check", "Reads page type, loading state and connection details. No page text or form values.");
+    show("Ready to check", "Checks page type, loading state and connection. Counts password fields and forms without reading values.");
     button.addEventListener("click", check);
     removers.push(() => button.removeEventListener("click", check));
     button.hidden = false;

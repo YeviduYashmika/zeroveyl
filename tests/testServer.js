@@ -1,6 +1,7 @@
 // Zeroveyl - Local Security Testing Server
 
 import http from "node:http";
+import { formFixture } from "./formFixtures.js";
 
 const HOST = "127.0.0.1";
 const PORT = 8080;
@@ -10,6 +11,12 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8"
     });
+
+    const fixture = formFixture(req.url);
+    if (fixture) {
+        res.end(fixture);
+        return;
+    }
 
     res.end(`
         <!DOCTYPE html>

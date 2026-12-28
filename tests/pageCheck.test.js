@@ -6,9 +6,11 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { inspectDocument, readSnapshot, setupPageCheck } from "../popup/pageCheck.js";
 import { minimalPermissions } from "../scripts/evaluation/benchmark.js";
+import { formFixture } from "./formFixtures.js";
 
 const page = { id: 19, active: true, windowId: 2, url: "https://portal.test/login?private=123#details" };
-const valid = { html: true, ready: "complete", scheme: "https:", secure: true };
+const empty = { fields: 0, forms: 0, unowned: 0 };
+const valid = { html: true, ready: "complete", scheme: "https:", secure: true, passwords: empty };
 const frame = (result = valid) => [{ frameId: 0, result }];
 const trusted = { isTrusted: true };
 
@@ -26,7 +28,8 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
     const button = { hidden: true, addEventListener(type, fn) { this[type] = fn; },
         removeEventListener(type) { delete this[type]; } };
     const title = {}, note = {}, panel = { dataset: {}, setAttribute(k, v) { this[k] = v; } };
-    const nodes = { "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
+    const fields = {};
+    const nodes = { "page-fields": fields, "page-check": panel, "inspect-page": button, "page-summary": title, "page-info": note };
     const doc = { getElementById: id => nodes[id], defaultView: {
         addEventListener(type, fn) { this[type] = fn; }
     } };
@@ -38,10 +41,17 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         return execute(spec);
     } } };
     setupPageCheck(tab, api, doc, timeout);
-    return { button, title, note, panel, calls, tabs, close: doc.defaultView.pagehide };
+    return { button, title, note, fields, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
-function serialized(fn, contentType = "text/html", readyState = "complete") {
+class Field {
+    constructor(form, type = "password") {
+        this.form = form;
+        this.type = type;
+    }
+}
+
+function serialized(fn, contentType = "text/html", readyState = "complete", inputs = []) {
     const doc = new Proxy({ contentType, readyState }, {
         get(target, key) {
             assert.ok(Object.hasOwn(target, key), "Unexpected page read");
@@ -49,13 +59,21 @@ function serialized(fn, contentType = "text/html", readyState = "complete") {
         },
         set() { throw new Error("Unexpected page write"); }
     });
+    class TestDocument {
+        querySelectorAll(selector) {
+            assert.equal(this, doc);
+            assert.equal(selector, 'input[type="password" i]');
+            if (inputs instanceof Error) throw inputs;
+            return inputs;
+        }
+    }
     const result = runInNewContext("(" + fn.toString() + ")()", {
-        document: doc, location: { protocol: "https:" }, isSecureContext: true
+        Document: TestDocument, HTMLInputElement: Field, document: doc, location: { protocol: "https:" }, isSecureContext: true
     });
     return JSON.parse(JSON.stringify(result));
 }
 
-test("the serialized main-frame function reads only fixed metadata", () => {
+test("the serialized main-frame function returns metadata and aggregate counts", () => {
     assert.deepEqual(serialized(inspectDocument), valid);
     assert.equal(serialized(inspectDocument, "application/xhtml+xml").html, true);
     assert.equal(serialized(inspectDocument, "application/pdf").html, false);
@@ -69,12 +87,15 @@ test("the minified probe is self-contained after bundling", async () => {
         minify: true, platform: "browser", target: "chrome120" });
     const fn = runInNewContext(output.outputFiles[0].text + ";Probe.inspectDocument");
     assert.deepEqual(serialized(fn), valid);
+    assert.deepEqual(serialized(fn, "text/html", "complete", [new Field({})]).passwords,
+        { fields: 1, forms: 1, unowned: 0 });
 });
 
 test("merely opening the popup and synthetic clicks cannot inject", async () => {
     const ui = popup();
     assert.equal(ui.button.hidden, false);
     assert.equal(ui.title.textContent, "Ready to check");
+    assert.equal(ui.fields.hidden, true);
     await ui.button.click({ isTrusted: false });
     assert.equal(ui.calls.length, 0);
 });
@@ -99,9 +120,10 @@ test("HTTP loopback can be a secure context without encrypted HTTP", async () =>
 });
 
 test("a non-HTML response and an insecure context stay distinct", async () => {
-    const ui = popup({ execute: async () => frame({ ...valid, html: false, ready: "interactive", secure: false }) });
+    const ui = popup({ execute: async () => frame({ ...valid, html: false, passwords: null, ready: "interactive", secure: false }) });
     await ui.button.click(trusted);
     assert.equal(ui.title.textContent, "Other document · HTTPS · Interactive");
+    assert.match(ui.fields.textContent, /skipped/);
     assert.equal(ui.panel.dataset.tone, "caution");
 });
 
@@ -162,6 +184,8 @@ test("reload at the same URL invalidates the snapshot and releases all listeners
     assert.match(ui.title.textContent, /Loaded/);
     ui.tabs.onUpdated.fire(page.id, { status: "loading" });
     assert.equal(ui.title.textContent, "Page changed");
+    assert.equal(ui.fields.hidden, true);
+    assert.equal(ui.fields.textContent, "");
     for (const name of ["onUpdated", "onRemoved", "onActivated", "onReplaced"]) {
         assert.equal(ui.tabs[name].count(), 0);
     }
@@ -213,4 +237,105 @@ test("the manifest grants just activeTab and scripting without standing site acc
     for (const permissions of [["activeTab"], ["scripting", "scripting"], ["activeTab", "tabs", "scripting"]]) {
         assert.equal(minimalPermissions({ ...manifest, permissions }), false);
     }
+});
+
+const scan = inputs => serialized(inspectDocument, "text/html", "complete", inputs).passwords;
+const counts = (fields, forms, unowned) => ({ fields, forms, unowned });
+
+test("form owners are distinct by object identity, including explicitly associated controls", () => {
+    const first = {}, second = {};
+    assert.deepEqual(scan([new Field(first), new Field(first)]), counts(2, 1, 0));
+    assert.deepEqual(scan([new Field(first), new Field(second), new Field(null)]), counts(3, 2, 1));
+    assert.deepEqual(scan([new Field(null)]), counts(1, 0, 1));
+});
+
+test("only native password controls count", () => {
+    assert.deepEqual(scan([new Field({}, "search"), { type: "password" }, new Field(null, "text")]), empty);
+});
+
+test("field inspection never reads values, names, text, destinations or other attributes", () => {
+    const reads = [];
+    const owner = new Proxy({}, { get() { throw Error("Unexpected form property"); } });
+    const field = new Proxy(new Field(owner), {
+        get(target, key) {
+            reads.push(key);
+            return target[key];
+        },
+        set() { throw Error("Unexpected write"); }
+    });
+    assert.deepEqual(scan([field]), counts(1, 1, 0));
+    assert.deepEqual(reads, ["type", "form"]);
+});
+
+test("more than 200 matches skips owner lookups and never reports a partial count", () => {
+    assert.deepEqual(scan(Array(200).fill(new Field(null))), counts(200, 0, 200));
+    assert.equal(scan(Array(201).fill(null)), "limit");
+});
+
+test("failed queries keep transport information and non-HTML checks skip field inspection", () => {
+    const failure = new Error("private");
+    const result = serialized(inspectDocument, "text/html", "complete", failure);
+    assert.deepEqual(result, { ...valid, passwords: "unavailable" });
+    assert.equal(serialized(inspectDocument, "application/pdf", "complete", failure).passwords, null);
+});
+
+test("unexpected, excessive or inconsistent field counts invalidate the snapshot", () => {
+    for (const passwords of [null, undefined, [], "private", false, counts(0, 1, 0), counts(1, 2, 0),
+        counts(1, 0, 0), counts(1, 0, 2), counts(2, 2, 1), counts(201, 1, 0), counts(1, 1, -1),
+        counts(1.5, 1, 0), counts("2", 1, 0), { ...empty, name: "private" }]) {
+        assert.equal(readSnapshot(frame({ ...valid, passwords }), "https:"), null);
+    }
+    assert.equal(readSnapshot(frame({ ...valid, html: false }), "https:"), null);
+});
+
+test("the popup shows local counts, distinct forms and unowned inputs independently", async () => {
+    for (const [passwords, text] of [[empty, "0 password fields"], [counts(1, 1, 0), "1 password field · 1 form"],
+        [counts(2, 1, 0), "2 password fields · 1 form"],
+        [counts(3, 2, 1), "3 password fields · 2 forms · 1 without a form"]]) {
+        const ui = popup({ execute: async () => frame({ ...valid, passwords }) });
+        await ui.button.click(trusted);
+        assert.equal(ui.fields.hidden, false);
+        assert.equal(ui.fields.textContent.split("\n")[0], text);
+        assert.match(ui.fields.textContent, /Main document only/);
+    }
+});
+
+test("incomplete, unavailable and over-limit results are explained", async () => {
+    for (const [passwords, pattern] of [[empty, /Check again after loading/],
+        ["unavailable", /unavailable/], ["limit", /200 exceeded/]]) {
+        const ui = popup({ execute: async () => frame({ ...valid, ready: "loading", passwords }) });
+        await ui.button.click(trusted);
+        assert.match(ui.fields.textContent, pattern);
+    }
+});
+
+test("a second check replaces previous counts and failures clear the summary", async () => {
+    const results = [counts(1, 1, 0), empty, "private"];
+    const ui = popup({ execute: async () => frame({ ...valid, passwords: results.shift() }) });
+    await ui.button.click(trusted);
+    assert.match(ui.fields.textContent, /^1 password field/);
+    const retry = ui.button.click(trusted);
+    assert.equal(ui.fields.hidden, true);
+    await retry;
+    assert.match(ui.fields.textContent, /^0 password fields/);
+    await ui.button.click(trusted);
+    assert.equal(ui.fields.hidden, true);
+    assert.equal(ui.fields.textContent, "");
+    assert.equal(ui.title.textContent, "No usable page details");
+});
+
+test("only fixed local fixture paths return inert forms with no usable submission", () => {
+    for (const path of ["/forms", "/forms/search", "/forms/shared", "/forms/mixed"]) {
+        const markup = formFixture(path);
+        assert.match(markup, /form-action 'none'/);
+        assert.match(markup, /<div hidden inert>/);
+        assert.doesNotMatch(markup, /<script|<button|<form[^>]*action=/i);
+        const inputs = markup.match(/<input[^>]*>/gi);
+        assert.ok(inputs.length > 0);
+        for (const input of inputs) {
+            assert.match(input, / disabled/);
+            assert.doesNotMatch(input, / (?:name|value)=/i);
+        }
+    }
+    for (const path of ["/", "/training", "/other", "/forms?secret=123"]) assert.equal(formFixture(path), null);
 });
