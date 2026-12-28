@@ -49,7 +49,7 @@ section { border:1px solid #293b55; background:#111c30; padding:22px; border-rad
 h1, code { display:block; margin:4px 0 16px; font:16px/1.5 monospace }
 h2 { font-size:21px; margin:6px 0 }
 </style></head><body><main>
-<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; ${signals ? "6.5" : "6.4"}</small>
+<small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.6</small>
 <strong>${signals ? "Page security indicators" : "Sign-in identity test"}</strong>
 <p>These are sample phrases on a local test page. No account or password is needed.
 Choose a case and click <b>Check page</b> in Zeroveyl.</p>
@@ -57,9 +57,10 @@ Choose a case and click <b>Check page</b> in Zeroveyl.</p>
 <section aria-label="${name} example">
 <small>SAMPLE TITLE</small><code>${title}</code>
 <small>SAMPLE HEADING</small><h1>${heading}</h1>
-<small>EXPECTED RESULT</small><h2>${expected}</h2>
+<small>EXPECTED PAGE FINDING</small><h2>${expected}</h2>
 </section>${field}
-<p>The address verdict is separate. Local HTTP, the IP address and port can trigger a warning.</p>
+<p>On 127.0.0.1:8080 the address normally starts at Suspicious because of HTTP, the IP address and the port.
+After <b>Check page</b>, expect <b>${["Mismatch", "Conflict", "Lockout", "Card PIN", "Recovery", "Combined"].includes(name) ? "High Risk" : "Suspicious"}</b> without a list match.</p>
 <nav aria-label="More tests">
 <a href="/forms/post">Form destinations</a>
 ${signals ? '<a href="/identity">Sign-in identity</a>' : '<a href="/signals">Page security indicators</a>'}

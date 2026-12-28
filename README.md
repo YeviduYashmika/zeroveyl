@@ -145,12 +145,15 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
-### Phase 6.5 · Check page security indicators
+### Phase 6.6 · Combine address and page warnings
 
 Open the popup on a regular web page. Under **Page details**, choose **Check page**.
 Zeroveyl shows the document type, loading state, HTTP or HTTPS and whether Chrome
-reports a secure context. It leaves the phishing verdict unchanged. A secure
-connection alone cannot establish the identity of a website.
+reports a secure context. The popup shows the original address result alongside
+the combined verdict. For example, a password page requesting a recovery phrase
+can raise the verdict to **High Risk**. An exact local list match keeps **Reported
+Phishing**. The new rules are provisional. A low rating cannot establish safety.
+Page checks are opt-in and run locally with the existing permissions.
 
 The same click counts password fields in the main document, the distinct forms
 that own them and any fields without a form. For each form, the popup compares

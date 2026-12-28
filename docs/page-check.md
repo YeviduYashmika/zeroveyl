@@ -1,8 +1,42 @@
-# Phase 6.5 · Check page security indicators
+# Phase 6.6 · Combine address and page warnings
 
 Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
+
+## How the verdict changes
+
+Opening the popup shows **Address checks**. After a successful page check the
+popup shows the address result alongside the combined verdict. A page check
+can raise a warning without changing the underlying URL score. When available,
+domain age reinforces the address assessment under the existing rules.
+Each update uses that independent assessment and one page snapshot.
+
+| Evidence | Effect |
+| --- | --- |
+| Exact local list match | Keep **Reported Phishing** and the matching record first. |
+| Existing high address risk | Keep **High Risk** and add any page findings. |
+| A password field plus an explicit request for a card PIN or recovery phrase, or a lockout threat | Raise to **High Risk**. |
+| A sign-in brand mismatch or conflicting claims plus exposure or urgency | Raise to **High Risk**. A domain warning for the same mismatched brand also qualifies. |
+| A sign-in mismatch, conflicting claims, exposure, or urgency with a password form targeting another host | At least **Suspicious**. |
+| A code hint, different host or urgent phrase by itself on a secure page | Keep the address result when the check is complete. |
+| Incomplete snapshot with no concrete warning | Show **Unknown** if the address result was Low Risk. Keep an existing Unknown or stronger warning. |
+
+Exposure means a password field or code hint on HTTP or in an insecure context,
+or a password form that targets HTTP or uses GET. The more specific connection
+warning replaces the generic HTTP finding in the popup. Multiple forms with
+the same issue contribute a single finding of that type.
+
+A partial check can occur during loading, on a non-HTML document, when a field
+has no owning form, or when counts, code hints, sign-in text or destinations
+are unavailable. A failed first attempt shows the address result. A failed
+retry or a weaker partial retry labels the previous warning. A complete retry
+can replace previous page findings. Observed navigation clears the result and
+shows **Unknown** until you reopen the popup.
+
+These provisional rules can miss phishing or warn on legitimate pages. The
+offline URL benchmark and the fictional Phase 5 hybrid report cover different
+rules. Neither measures the combined popup’s real-world accuracy.
 
 ## What Chrome allows
 
@@ -40,7 +74,7 @@ receives categories only. It does not receive page text or entered values.
   makes the code check unavailable. The existing password scan limit still applies.
 
 A page may use other wording, languages or controls. No matching phrase does
-not prove safety. The indicators stay separate from the address verdict.
+not prove safety.
 
 ## How sign-in claims work
 
@@ -61,7 +95,7 @@ category, or a fixed status. The popup uses the active tab hostname and the
 existing brand list to check exact domains and dot-separated subdomains.
 The comparison covers the page host only. A different service may handle form
 submissions. Listed domains are incomplete, and compromised pages may be hosted
-on listed domains. No identity result changes the address verdict.
+on listed domains.
 
 ## How the count works
 
@@ -115,7 +149,7 @@ does not follow redirects, execute page code or contact any destination.
 3. Wait for the page to load. Open Zeroveyl, note the URL verdict and find
    **Ready to check**. Click **Check page**. Expect **HTML page · HTTP · Loaded**.
    Chrome can treat loopback as a secure context even though HTTP is unencrypted.
-4. Click **Check again**. The URL verdict and recommendation should stay the same.
+4. Click **Check again**. Check that the same findings appear only once.
    Close and reopen the popup to see **Ready to check** again.
 5. On a loaded HTTPS web page, expect **HTML page · HTTPS · Loaded** for HTML.
    On `chrome://settings`, expect **Page check unavailable** if Chrome allows
@@ -125,18 +159,20 @@ does not follow redirects, execute page code or contact any destination.
 
 With `npm run lab` running, open `http://127.0.0.1:8080/signals`. Select a
 case, reopen the extension and choose **Check page**. All inputs are disabled,
-unnamed and hidden. No data can be submitted.
+unnamed and hidden. No data can be submitted. With no list match, the local
+IP address, HTTP and port 8080 normally start at **Suspicious**. A partial
+check is expected for the disabled password inputs outside a form.
 
-| Example | Expected indicator |
-| --- | --- |
-| Routine | No matching warning phrases |
-| Urgency | Urgent wording |
-| Lockout | Account lockout threat |
-| Code only | Check the code request |
-| Card PIN | Do not share this secret |
-| Recovery | Do not share this secret |
-| Combined | Do not share this secret |
-| Safety advice | No matching warning phrases |
+| Example | Expected indicator | After Check page |
+| --- | --- | --- |
+| Routine | No matching warning phrases | Suspicious |
+| Urgency | Urgent wording | Suspicious |
+| Lockout | Account lockout threat | High Risk |
+| Code only | Check the code request | Suspicious |
+| Card PIN | Do not share this secret | High Risk |
+| Recovery | Do not share this secret | High Risk |
+| Combined | Do not share this secret | High Risk |
+| Safety advice | No matching warning phrases | Suspicious |
 
 The combined case should mention the PIN, the lockout threat and the code
 hint. The code-only example should show zero password fields and no sign-in
@@ -157,7 +193,8 @@ outside any form.
 | Provider | No recognized sign-in claim |
 | No password | Identity section hidden |
 
-Loopback is outside the listed brand domains. The tests use simulated hosts
+On this HTTP lab page, Mismatch and Conflict should raise the verdict to
+**High Risk**. Loopback is outside the listed brand domains. The tests use simulated hosts
 for positive matches, including regional domains and official subdomains.
 
 ## Check eight local form scenarios
@@ -189,6 +226,6 @@ After three seconds the popup ignores late results. This timeout cannot cancel a
 request already sent to Chrome.
 
 A snapshot can go out of date. Neither HTTPS nor a secure context proves that a
-page is genuine. The check does not alter phishing scores or run the fictional
-lab rules on a website. Automated tests simulate Chrome APIs. Verify the unpacked
+page is genuine. The popup uses its own decision rules. It does not run the
+fictional lab exercises on the site. Automated tests simulate Chrome APIs. Verify the unpacked
 build in Chrome as well.

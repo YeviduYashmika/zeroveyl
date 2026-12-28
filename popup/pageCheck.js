@@ -193,8 +193,8 @@ function describe(snapshot) {
     return [title, note, scheme === "http:" || !secure ? "caution" : "info"];
 }
 
-// All state lives in this popup. Never change the URL/list verdict from here.
-export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 3000) {
+// Send only lifecycle states and validated snapshots to the popup controller.
+export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 3000, onPage = () => {}) {
     const panel = doc.getElementById("page-check");
     const button = doc.getElementById("inspect-page");
     const title = doc.getElementById("page-summary");
@@ -257,6 +257,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     function changed() {
         end();
         show("Page changed", "Reopen Zeroveyl on the page you want to check.");
+        onPage("changed");
     }
     function samePage(current) {
         return current?.id === id && current.windowId === windowId && current.active === true &&
@@ -275,7 +276,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
     listen(tabs.onReplaced, (_, previous) => { if (previous === id) changed(); });
     doc.defaultView.addEventListener("pagehide", end, { once: true });
 
-    function finish(run, ...message) {
+    function finish(run, snapshot, ...message) {
         if (closed || attempt !== run) return;
         clearTimeout(run.timer);
         attempt = null;
@@ -283,6 +284,7 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
         button.textContent = "Check again";
         button.disabled = false;
         panel.setAttribute("aria-busy", "false");
+        onPage(snapshot ? "checked" : "failed", snapshot);
     }
     async function current(run) {
         const [active] = await tabs.query({ active: true, currentWindow: true });
@@ -300,7 +302,8 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
         button.disabled = true;
         panel.setAttribute("aria-busy", "true");
         show("Checking this page…", "Checking the main document locally.");
-        run.timer = setTimeout(() => finish(run, "Page check timed out",
+        onPage("pending");
+        run.timer = setTimeout(() => finish(run, null, "Page check timed out",
             "No result was used. Try again after the page loads."), timeoutMs);
         try {
             if (!await current(run) || closed || attempt !== run) return;
@@ -310,16 +313,16 @@ export function setupPageCheck(tab, api = chrome, doc = document, timeoutMs = 30
             });
             if (closed || attempt !== run || !await current(run)) return;
             const snapshot = readSnapshot(frames, scheme);
-            if (!snapshot) return finish(run, "No usable page details", "Reopen the popup and try again.");
-            finish(run, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords),
+            if (!snapshot) return finish(run, null, "No usable page details", "Reopen the popup and try again.");
+            finish(run, snapshot, ...describe(snapshot), describeFields(snapshot), describeRoutes(snapshot.passwords),
                 describeClaim(snapshot.passwords?.claim, hostname), describeIndicators(snapshot.passwords));
         } catch {
             // Chrome errors can contain addresses. Only display fixed local text.
-            finish(run, "Page check unavailable", unavailable);
+            finish(run, null, "Page check unavailable", unavailable);
         }
     }
 
-    show("Ready to check", "Checks the connection, password forms and one-time code hints. On password pages, checks the title and first heading for sign-in claims, pressure and secret requests. No field values are read.");
+    show("Ready to check", "Updates the verdict using connection, password form and code hints. On password pages, checks the title and first heading for sign-in claims, pressure and secret requests. No field values are read.");
     button.addEventListener("click", check);
     removers.push(() => button.removeEventListener("click", check));
     button.hidden = false;

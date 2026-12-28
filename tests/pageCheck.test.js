@@ -49,8 +49,9 @@ function popup({ tab = page, execute = async () => frame(), query, timeout = 300
         calls.push(spec);
         return execute(spec);
     } } };
-    setupPageCheck(tab, api, doc, timeout);
-    return { button, title, note, fields, indicators, indicatorTitle, indicatorInfo, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
+    const events = [];
+    setupPageCheck(tab, api, doc, timeout, (event, value) => events.push([event, value]));
+    return { events, button, title, note, fields, indicators, indicatorTitle, indicatorInfo, identity, claimTitle, claimInfo, destinations, routes, guidance, panel, calls, tabs, close: doc.defaultView.pagehide };
 }
 
 class Field {
@@ -140,11 +141,13 @@ test("merely opening the popup and synthetic clicks cannot inject", async () => 
     assert.equal(ui.fields.hidden, true);
     await ui.button.click({ isTrusted: false });
     assert.equal(ui.calls.length, 0);
+    assert.deepEqual(ui.events, []);
 });
 
 test("one real click targets only frame zero with public name keywords", async () => {
     const ui = popup();
     await ui.button.click(trusted);
+    assert.deepEqual(ui.events, [["pending", undefined], ["checked", valid]]);
     assert.deepEqual(ui.calls, [{ target: { tabId: 19, frameIds: [0] }, world: "ISOLATED",
         injectImmediately: true, func: inspectDocument, args: [claimNames] }]);
     assert.equal(ui.title.textContent, "HTML page · HTTPS · Loaded");
@@ -196,6 +199,7 @@ test("malformed responses and Chrome errors never appear as raw text", async () 
         async () => frame({ ...valid, detail: page.url })]) {
         const ui = popup({ execute });
         await ui.button.click(trusted);
+        assert.deepEqual(ui.events.at(-1), ["failed", null]);
         assert.doesNotMatch(ui.title.textContent + ui.note.textContent, /private|portal|123|Loaded/);
         assert.equal(ui.button.disabled, false);
     }
@@ -240,6 +244,7 @@ test("switching, removing or replacing the tab clears page details", async () =>
         const ui = popup();
         await ui.button.click(trusted);
         ui.tabs[name].fire(...args);
+        assert.deepEqual(ui.events.at(-1), ["changed", undefined]);
         assert.equal(ui.title.textContent, "Page changed");
         assert.equal(ui.button.click, undefined);
     }
@@ -257,6 +262,7 @@ test("duplicate clicks are ignored and a timed-out response cannot overwrite a r
     await ui.button.click(trusted);
     first.resolve(frame({ ...valid, html: false }));
     await pending;
+    assert.deepEqual(ui.events.map(([event]) => event), ["pending", "failed", "pending", "checked"]);
     assert.equal(ui.title.textContent, "HTML page · HTTPS · Loaded");
 });
 

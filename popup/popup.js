@@ -1,6 +1,7 @@
 // Zeroveyl - Popup Controller
 
 import { assessWebsite } from "../detection/assessWebsite.js";
+import { createVerdictSession } from "./verdictSession.js";
 import { setupPageCheck } from "./pageCheck.js";
 import { setupRegistration } from "./registration.js";
 import { readBucket } from "../intel/store.js";
@@ -83,7 +84,8 @@ function renderAssessment(
     assessment,
     hostname,
     analysis = null,
-    listStatus = "skipped"
+    listStatus = "skipped",
+    scope = "Address checks"
 ) {
 
     const verdictPanel =
@@ -119,10 +121,8 @@ function renderAssessment(
     websiteDomain.textContent =
         hostname;
 
-    riskDescription.textContent =
-        assessment.level === "low"
-            ? "The address checks found no strong warning. Review Page details separately."
-            : assessment.description;
+    document.getElementById("risk-scope").textContent = scope;
+    riskDescription.textContent = assessment.description;
 
     riskSymbol.setAttribute(
         "d",
@@ -227,13 +227,6 @@ document.addEventListener(
                 currentWindow: true
             });
 
-            // The optional check has its own failure state and never gates URL analysis.
-            try {
-                setupPageCheck(tab);
-            } catch {
-                document.getElementById("inspect-page").hidden = true;
-            }
-
             if (!tab || !tab.url) {
 
                 renderAssessment(
@@ -244,20 +237,31 @@ document.addEventListener(
                 return;
             }
 
-            const { analysis, assessment, listStatus } =
-                await assessWebsite(tab.url, readBucket);
-
-            // Render combined results
-            renderAssessment(
-                assessment,
-                analysis.hostname || "Unsupported page",
-                analysis,
-                listStatus
-            );
-
-            setupRegistration(tab, analysis, assessment, updated => {
-                renderAssessment(updated, analysis.hostname, analysis, listStatus);
+            const session = createVerdictSession((result, analysis, listStatus, scope) => {
+                if (!result) {
+                    document.getElementById("check-age").hidden = true;
+                    renderAssessment({ ...classifyRisk(null),
+                        description: "This result no longer applies to the active page.",
+                        recommendation: "Reopen Zeroveyl to check the current page."
+                    }, "Page changed", null, "skipped", scope);
+                    return;
+                }
+                renderAssessment(result, analysis.hostname || "Unsupported page", analysis, listStatus, scope);
             });
+
+            // Observe navigation before waiting for the optional list lookup.
+            try {
+                setupPageCheck(tab, chrome, document, 3000, session.onPage);
+            } catch {
+                document.getElementById("inspect-page").hidden = true;
+            }
+            const address = await assessWebsite(tab.url, readBucket);
+            if (!session.setAddress(address)) return;
+            try {
+                setupRegistration(tab, address.analysis, address.assessment, session.setAge);
+            } catch {
+                document.getElementById("check-age").hidden = true;
+            }
 
         } catch {
 

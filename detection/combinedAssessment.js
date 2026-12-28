@@ -1,0 +1,83 @@
+import { TRUSTED_BRANDS } from "../data/trustedBrands.js";
+import { isOfficialDomain } from "../utils/domainUtils.js";
+
+// The caller supplies a fresh address/list assessment (possibly strengthened by
+// domain age) and the validated main-frame snapshot. Never add page points to
+// the URL score or feed a previous combined result back into these rules.
+export function combineAssessment(base, page, hostname) {
+    if (!page) return base;
+    const p = page.passwords;
+    const usable = page.html && p && typeof p === "object";
+    const hasPassword = usable && p.fields > 0;
+    const signals = usable ? p.signals : {};
+    const routes = usable ? p.routes : [];
+    const claim = hasPassword ? p.claim : null;
+    const brand = claim && typeof claim === "object" ? TRUSTED_BRANDS[claim.brand] : null;
+    const mismatch = brand && !isOfficialDomain(hostname, brand.domains);
+    const conflict = claim === "conflict";
+    const domainClue = mismatch && base.findings.some(f => f.source === "domain" && f.brand === brand.name);
+    const secret = hasPassword && (signals.pin || signals.recovery);
+    const lockout = hasPassword && signals.pressure === "lockout";
+    const urgent = hasPassword && signals.pressure === "urgent";
+    const insecurePage = (hasPassword || signals.code) && (page.scheme === "http:" || !page.secure);
+    const insecureTarget = routes.some(r => r.scheme === "http:");
+    const get = routes.some(r => r.method === "get");
+    const exposure = insecurePage || insecureTarget || get;
+    const external = routes.some(r => r.relation === "other");
+    const partial = !usable || page.ready !== "complete" || claim === "incomplete" ||
+        signals.code === null || p.unowned > 0 || routes.includes("unknown");
+
+    const clues = [];
+    function add(type, message, severity = "medium") {
+        clues.push({ source: "page", type, message, severity });
+    }
+    if (secret) {
+        const requested = signals.pin && signals.recovery ? "a card PIN and a recovery phrase" :
+            signals.pin ? "a card PIN" : "a recovery phrase";
+        add("PAGE_SECRET", "The sign-in page asks for " + requested + ".", "high");
+    }
+    if (lockout) add("PAGE_LOCKOUT", "An account lockout threat appears alongside a password field.", "high");
+    if (mismatch) add("PAGE_BRAND", brand.name + " is named in a sign-in claim outside its listed domains.");
+    if (conflict) add("PAGE_CONFLICT", "The title and heading identify different sign-in services.");
+    if (insecurePage) add("PAGE_CONNECTION", "A password field or code hint appears on a page without a secure connection.");
+    if (insecureTarget) add("PAGE_HTTP_TARGET", "A password form targets an unencrypted HTTP address.");
+    if (get) add("PAGE_GET", "A password form uses GET, which can expose named fields in a URL.");
+    if (urgent && (external || mismatch || conflict)) {
+        add("PAGE_PRESSURE", external ? "Urgent wording appears with a password form targeting another host." :
+            "Urgent wording accompanies the sign-in identity warning.");
+    }
+
+    // Keep a verified list finding first. A password-specific warning replaces
+    // the generic HTTP clue in this view only. Preserve other address evidence.
+    const original = base.findings.filter(f => !(insecurePage && f.type === "INSECURE_PROTOCOL"));
+    const findings = base.level === "high" ? [...original, ...clues] : [...clues, ...original];
+    const result = { ...base, findings, partial };
+    if (base.level === "high") return result;
+
+    const corroborated = (mismatch || conflict) && (exposure || urgent || domainClue);
+    if (secret || lockout || corroborated) {
+        return { ...result, level: "high", verdict: "High Risk",
+            description: secret ? clues[0].message :
+                lockout ? "A lockout threat pressures you to enter a password." :
+                "A sign-in identity warning is supported by another risk indicator.",
+            recommendation: secret ? "Do not share a card PIN or recovery phrase. Leave this page." :
+                "Do not enter credentials. Open the service from a trusted bookmark." };
+    }
+    if (clues.length) {
+        return { ...result, level: "suspicious", verdict: "Suspicious",
+            description: clues[0].message,
+            recommendation: exposure ? "Do not enter sensitive information here. Use a trusted sign-in page." :
+                "Verify the service and recipient independently before signing in." };
+    }
+    if (base.level !== "low") return result;
+    if (partial) {
+        return { ...result, level: "unknown", verdict: "Unknown",
+            description: "The page check was incomplete. Some sign-in risks could not be assessed.",
+            recommendation: "Verify the site independently. Check again if the page is still loading." };
+    }
+    return { ...result,
+        description: "No strong warning from the checks performed. This cannot establish safety.",
+        recommendation: signals.code ? "Only use a code for a sign-in you started." :
+            external ? "Verify that the other host is intended to receive your information." :
+            urgent ? "Pause and verify the site before responding to urgent wording." : base.recommendation };
+}
