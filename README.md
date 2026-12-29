@@ -145,6 +145,17 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 6.8 · Validate the page check
+
+Run `npm run validate:page` from the project root and open
+`reports/page-validation.html`. The [validation guide](docs/page-validation.md)
+explains the paired decisions, JSON output, unknown cases and timing method.
+
+On 32 fictional cases, adding a simulated page check raised phishing warnings
+from 2 to 12 and false alarms from 1 to 5. Three results were Unknown.
+This offline exercise uses the extension rules with simulated browser objects.
+It cannot estimate real-world accuracy or Chrome popup speed.
+
 ### Phase 6.7 · Read the popup
 
 The verdict, hostname, main reason and recommended action appear together.
