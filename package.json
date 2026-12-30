@@ -16,6 +16,7 @@
     "audit:lab": "node --expose-gc scripts/auditLab.js",
     "validate:hybrid": "node scripts/validateHybrid.js",
     "validate:page": "node scripts/validatePage.js",
+    "review:page": "node scripts/reviewPage.js",
     "validate:holdout": "node scripts/validateHoldout.js",
     "evaluate": "node --expose-gc scripts/evaluate.js",
     "build": "node scripts/build.js",

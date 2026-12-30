@@ -145,6 +145,14 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 7.1 · Review missed cases and false alarms
+
+Run `npm run review:page` and open `reports/page-review.html`. The
+[review guide](docs/page-review.md) explains why each missed case in the
+32 fictional scenarios shares detection evidence with a legitimate case.
+The review separates exposure warnings from pressure-related false alarms
+and keeps unresolved cases visible. The live rules stay unchanged.
+
 ### Phase 6.8 · Validate the page check
 
 Run `npm run validate:page` from the project root and open
