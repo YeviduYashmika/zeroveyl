@@ -672,7 +672,7 @@ test("combined warnings preserve guidance and clear on retry or navigation", asy
 });
 
 test("local signal examples cannot receive input or submit information", () => {
-    for (const path of ["", "/code", "/urgent", "/lockout", "/pin", "/recovery", "/combined", "/advice"]) {
+    for (const path of ["", "/code", "/urgent", "/lockout", "/pin", "/recovery", "/combined", "/advice", "/debit", "/seed", "/prevention"]) {
         const html = identityFixture("/signals" + path);
         assert.match(html, /form-action 'none'/);
         assert.match(html, /<div inert hidden><input/);

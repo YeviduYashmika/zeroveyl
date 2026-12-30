@@ -4,6 +4,20 @@ Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
 
+## Phase 8.3 · Direct requests for secrets
+
+On password pages, the existing short title and first heading checks recognize
+additional English requests for debit or credit card PINs and 12- or 24-word
+seed or recovery phrases. A bare PIN, recovery code or one-time code does
+not qualify. The checks use full phrases and keep the existing 160-character
+limit. No field values or new page sources are read.
+
+Run `node --test tests/secretRequests.test.js` for focused regression tests.
+With `npm run lab`, check `/signals/debit` and `/signals/seed` for High Risk.
+The `/signals/prevention` example should have no secret warning. Local HTTP
+address rules can still warn. These examples test wording only. They cannot
+distinguish the intent of pages with identical observed signals.
+
 ## Phase 8.2 · Warning priority
 
 An exact phishing list match stays first. Otherwise a request for a card PIN

@@ -43,10 +43,17 @@ export function inspectDocument(names) {
                 /^(?:act now to continue|verify your account immediately|sign in immediately)[.!]?$/.test(line)) {
                 signals.pressure = "urgent";
             }
-            if (/^(?:please )?(?:enter|provide|share) your (?:payment )?card pin(?: to (?:sign in|continue))?[.!]?$/.test(line)) {
+            // Match a complete direct request. Never strip arbitrary leading
+            // words such as "never", or treat a bare PIN or code as a card PIN.
+            const request = line.replace(/[–‑]/g, "-").replace(/’/g, "'")
+                .replace(/^to (?:continue|sign in), /, "");
+            const action = /^(?:please )?(enter|provide|share|type|paste) your (.+?)(?: to (?:sign in|continue))?[.!]?$/.exec(request);
+            if (!action) return;
+            const [, verb, target] = action;
+            if (verb !== "paste" && /^(?:[46][ -]digit )?(?:(?:payment|debit|credit) )?card pin$/.test(target)) {
                 signals.pin = true;
             }
-            if (/^(?:please )?(?:enter|provide|share) your (?:wallet )?(?:recovery|seed) phrase(?: to (?:sign in|continue))?[.!]?$/.test(line)) {
+            if (/^(?:wallet(?:'s)? )?(?:(?:12|24)[ -]word )?(?:recovery|seed) phrase$/.test(target)) {
                 signals.recovery = true;
             }
         }

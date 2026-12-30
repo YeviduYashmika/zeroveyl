@@ -14,6 +14,9 @@ const indicators = new Map([
     ["/signals/code", ["Code only", "Verification", "Your sign-in code expires in five minutes.", "Check the code request"]],
     ["/signals/pin", ["Card PIN", "Sign in", "Enter your card PIN.", "Do not share this secret"]],
     ["/signals/recovery", ["Recovery", "Sign in", "Enter your wallet recovery phrase.", "Do not share this secret"]],
+    ["/signals/debit", ["Debit card", "Sign in", "To continue, enter your debit card PIN.", "Do not share this secret"]],
+    ["/signals/seed", ["Seed phrase", "Sign in", "To sign in, paste your 12-word seed phrase.", "Do not share this secret"]],
+    ["/signals/prevention", ["Prevention", "Safety tips", "Never paste your wallet recovery phrase.", "No matching warning phrases"]],
     ["/signals/combined", ["Combined", "Act now or your account will be locked.", "Enter your card PIN.", "Do not share this secret"]],
     ["/signals/advice", ["Safety advice", "Safety tips", "Never share a card PIN or recovery phrase.", "No matching warning phrases"]]
 ]);
