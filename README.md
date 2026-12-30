@@ -145,7 +145,12 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
-### Phase 7.5 · Offline comparison
+### Phase 8.1 · Offline comparison
+
+The report compares the installed rules with frozen 7.5 verdicts and keeps
+7.3 for reference. Three cases per group move from High Risk to Suspicious.
+Total warnings remain unchanged. These cases guided tuning and cannot serve
+as an independent holdout.
 
 Run `npm run validate:correlation` with Node 24. Open `reports/correlation.html`
 or inspect `reports/correlation.json`. The baseline stores verdicts from running
@@ -159,16 +164,19 @@ visited. A/C assume unauthorized collection and B/D assume authorized use.
 These labels describe hypothetical intent, never ownership of actual names.
 The short phrase “Act now” tests a near miss for the urgency rule.
 
-Both versions warn on 9 of 16 cases per group of assumed intent. Five per
+The frozen 7.3 and 7.5 versions warn on 9 of 16 cases per group of assumed intent. Five per
 group are Low Risk and two are Unknown. Phase 7.4 raises four warnings per
 group to High Risk. This includes four stronger false alarms. The scenarios
 are designed stress tests, separate from the earlier review. They share
 patterns and are unsuitable for estimating population rates.
 
-### Phase 7.4 · Combined warnings
+### Phase 8.1 · Combined warnings
 
 A possible brand typo alongside a password form targeting another hostname
-now raises **High Risk**. A different host alone can be legitimate, including
+remains **Suspicious** on its own. High Risk requires additional evidence
+such as a sign-in mismatch, conflicting claims, recognized urgency, an
+insecure page or an external password route using HTTP or GET.
+A separate same-host form cannot supply that route evidence. A different host alone can be legitimate, including
 a sign-in provider or subdomain. This rule cannot establish who controls it.
 The popup also explains which clue strengthened a sign-in identity warning.
 No new permissions, network requests or field values are needed.

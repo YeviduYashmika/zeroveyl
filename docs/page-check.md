@@ -4,10 +4,13 @@ Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
 
-## Phase 7.4 · Combined warnings
+## Phase 8.1 · Combined warnings
 
 A possible brand typo alongside a password form targeting another hostname
-now raises **High Risk**. A different host alone can be legitimate, including
+remains **Suspicious** on its own. High Risk requires additional evidence
+such as a sign-in mismatch, conflicting claims, recognized urgency, an
+insecure page or an external password route using HTTP or GET.
+A separate same-host form cannot supply that route evidence. A different host alone can be legitimate, including
 a sign-in provider or subdomain. This rule cannot establish who controls it.
 The popup also explains which clue strengthened a sign-in identity warning.
 No new permissions, network requests or field values are needed.
@@ -111,7 +114,7 @@ Each update uses that independent assessment and one page snapshot.
 | Exact local list match | Keep **Reported Phishing** and the matching record first. |
 | Existing high address risk | Keep **High Risk** and add any page findings. |
 | A password field plus an explicit request for a card PIN or recovery phrase, or a lockout threat | Raise to **High Risk**. |
-| Possible brand typo (POTENTIAL_TYPOSQUATTING) plus a password form targeting a different hostname | Raise to **High Risk**. A port change alone or unknown destination does not qualify. |
+| Possible brand typo (POTENTIAL_TYPOSQUATTING) plus a password form targeting a different hostname | Keep **Suspicious** unless supported by the additional evidence above. |
 | A sign-in brand mismatch or conflicting claims plus exposure or urgency | Raise to **High Risk**. A domain warning for the same mismatched brand also qualifies. |
 | A sign-in mismatch, conflicting claims, exposure, or urgency with a password form targeting another host | At least **Suspicious**. |
 | A code hint, different host or urgent phrase by itself on a secure page | Keep the address result when the check is complete. |

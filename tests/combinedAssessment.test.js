@@ -195,10 +195,10 @@ test("navigation invalidates page evidence and blocks late list, age and page up
     }
 });
 
-test("brand typo plus a different password host raises risk once without changing the address", () => {
+test("brand typo plus a secure external POST stays suspicious without changing the address", () => {
     const before = structuredClone(recent);
     const result = combine(page({ routes: [other, other] }), recent);
-    assert.equal(result.level, "high");
+    assert.equal(result.level, "suspicious");
     assert.match(result.description, /Facebook.*another host/);
     assert.equal(types(result).filter(t => t === "PAGE_EXTERNAL").length, 1);
     assert.ok(types(result).includes("POTENTIAL_TYPOSQUATTING"));
@@ -238,4 +238,30 @@ test("identity explanations name the evidence that raised the warning", () => {
     }
     assert.match(combine(page({ claim: "conflict", routes: [get] })).description, /different sign-in services.*GET/);
     assert.match(combine(page({ claim: claimFor("facebook") }), recent).description, /address.*Facebook/);
+});
+
+test("a second warning on the external route or page still escalates a typo", () => {
+    for (const options of [
+        { routes: [http] }, { routes: [{ ...other, method: "get" }] },
+        { secure: false }, { scheme: "http:" }, { claim: github }, { claim: "conflict" }
+    ]) {
+        assert.equal(combine(page({ routes: [other], ...options }), recent).level, "high");
+    }
+});
+
+test("an unrelated form cannot turn a secure recipient into a risky one", () => {
+    for (const route of [get, { ...http, relation: "host" }, "unknown"]) {
+        const result = combine(page({ routes: [other, route] }), recent);
+        assert.equal(result.level, "suspicious");
+        assert.ok(types(result).includes("PAGE_EXTERNAL"));
+        assert.equal(result.partial, route === "unknown");
+    }
+});
+
+test("a fresh secure POST clears the prior escalation without clearing the warning", () => {
+    assert.equal(combine(page({ routes: [http] }), recent).level, "high");
+    const fresh = combine(page({ routes: [other] }), recent);
+    assert.equal(fresh.level, "suspicious");
+    assert.ok(!types(fresh).includes("PAGE_HTTP_TARGET"));
+    assert.match(fresh.description, /Verify the recipient/);
 });

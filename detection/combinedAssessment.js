@@ -26,6 +26,10 @@ export function combineAssessment(base, page, hostname) {
     const external = routes.some(r => r.relation === "other");
     const lookalike = hasPassword && external && base.findings.find(f =>
         f.source === "domain" && f.type === "POTENTIAL_TYPOSQUATTING" && f.brand);
+    // A separate form on the page must not supply evidence about this recipient.
+    const riskyRecipient = lookalike && routes.some(r => r.relation === "other" &&
+        (r.method === "get" || r.scheme === "http:"));
+    const escalateRecipient = lookalike && (riskyRecipient || insecurePage || urgent || mismatch || conflict);
     const partial = !usable || page.ready !== "complete" || claim === "incomplete" ||
         signals.code === null || p.unowned > 0 || routes.includes("unknown");
 
@@ -59,9 +63,18 @@ export function combineAssessment(base, page, hostname) {
     if (base.level === "high") return result;
 
     const corroborated = (mismatch || conflict) && (exposure || urgent || domainClue);
+    function explainRecipient() {
+        const pair = "The domain resembles " + lookalike.brand + " and a password form targets another host.";
+        if (insecurePage) return pair + " The page lacks a secure connection.";
+        if (riskyRecipient) return pair + " A form targeting another host uses HTTP or GET.";
+        if (urgent) return pair + " The page urges immediate action.";
+        if (conflict) return pair + " The sign-in names conflict.";
+        if (mismatch) return pair + " The sign-in name does not match the domain.";
+        return pair + " Verify the recipient before signing in.";
+    }
     function explainPair() {
         if (!corroborated) {
-            return "The domain resembles " + lookalike.brand + " and a password form targets another host.";
+            return explainRecipient();
         }
         const identity = conflict ? "The title and heading name different sign-in services." :
             brand.name + " sign-in appears outside its listed domains.";
@@ -73,7 +86,7 @@ export function combineAssessment(base, page, hostname) {
             "The address also raises a warning for " + brand.name + ".";
         return identity + " " + reason;
     }
-    if (secret || lockout || corroborated || lookalike) {
+    if (secret || lockout || corroborated || escalateRecipient) {
         return { ...result, level: "high", verdict: "High Risk",
             description: secret ? clues[0].message :
                 lockout ? "A lockout threat pressures you to enter a password." :
@@ -83,7 +96,7 @@ export function combineAssessment(base, page, hostname) {
     }
     if (clues.length) {
         return { ...result, level: "suspicious", verdict: "Suspicious",
-            description: clues[0].message,
+            description: lookalike ? explainRecipient() : clues[0].message,
             recommendation: exposure ? "Do not enter sensitive information here. Use a trusted sign-in page." :
                 "Verify the service and recipient independently before signing in." };
     }
