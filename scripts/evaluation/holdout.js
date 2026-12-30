@@ -116,8 +116,12 @@ export function assessHoldout(rows) {
 
 export function validateHoldout(bytes) {
     const rules = ruleDigest();
-    if (rules !== "04a02db50b55fb07c24f6bc07b1a89c4f35186aa6b79d0e1ba47d54c8070c839") {
-        throw new Error("Phase 4.8 sources changed.");
+    const ruleBuild = new Map([
+        ["04a02db50b55fb07c24f6bc07b1a89c4f35186aa6b79d0e1ba47d54c8070c839", "4.8 original"],
+        ["d06ef2a961e636b636b51631a5211558e9b1c8e7266fea3e71bf91c83fcf9338", "8.4 optimized"]
+    ]).get(rules);
+    if (!ruleBuild) {
+        throw new Error("Unrecognized rule sources.");
     }
     const { sample, audit } = selectSample(records(bytes), prior + size);
     const rows = splitRanks(sample, prior, size);
@@ -125,5 +129,5 @@ export function validateHoldout(bytes) {
     if (digest !== expected) throw new Error("Sample changed.");
     return { dataset: "UCI PhiUSIIL 967", protocol: "zeroveyl-uci-v1", csvDigest, audit,
         firstRank: prior + 1, lastRank: prior + size, priorGroups: sample.length - rows.length,
-        ruleDigest: rules, sampleDigest: digest, ...assessHoldout(rows), controls: assessControls() };
+        ruleBuild, ruleDigest: rules, sampleDigest: digest, ...assessHoldout(rows), controls: assessControls() };
 }

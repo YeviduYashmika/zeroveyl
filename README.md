@@ -145,6 +145,21 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 8.4 · URL analysis performance
+
+Run `npm run measure:performance` under Node 24. The offline benchmark uses
+301 synthetic URL strings derived from the bundled brand data and edge cases.
+It warms up four batches and reports the median of 15 timed batches. The
+per-input figure divides that median by 301. The findings counter covers all
+19 batches. Compare on the same machine with similar background load.
+The timings exclude startup, Chrome, page inspection, feeds and network I/O.
+
+Only bundled brand profiles persist. Each analysis prepares its own domain
+once and shares one edit distance between typo detection and similarity.
+The regression test pins serialized Phase 8.3 results. For intentional brand
+or rule changes, inspect the changed cases before updating the snapshot.
+Timing is diagnostic and has no pass threshold.
+
 ### Phase 8.3 · Direct requests for secrets
 
 On password pages, the existing short title and first heading checks recognize

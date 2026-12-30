@@ -12,14 +12,17 @@ import {
 } from "../utils/domainUtils.js";
 
 import {
-    levenshteinDistance,
-    calculateSimilarity,
+    editMetrics,
     isAdjacentTransposition
 } from "../utils/stringSimilarity.js";
 
 import {
-    analyzeVisualSimilarity
+    compareVisualProfiles, visualProfile
 } from "../utils/characterUtils.js";
+
+// Only bundled keywords live across analyses. Never retain a visited domain.
+const keywordProfiles = new Map(TRUSTED_BRANDS.flatMap(brand =>
+    brand.keywords.filter(word => word.length >= 5).map(word => [word, visualProfile(word)])));
 
 export function analyzeDomain(inputURL) {
 
@@ -49,6 +52,7 @@ export function analyzeDomain(inputURL) {
     const { hostname, domainName } = domainInfo;
 
     const candidates = [];
+    const profile = visualProfile(domainName);
 
     for (const brand of TRUSTED_BRANDS) {
 
@@ -80,10 +84,7 @@ export function analyzeDomain(inputURL) {
             }
 
             // Visual character analysis
-            const visual = analyzeVisualSimilarity(
-                domainName,
-                keyword
-            );
+            const visual = compareVisualProfiles(profile, keywordProfiles.get(keyword));
 
             if (visual.isMatch) {
 
@@ -114,15 +115,7 @@ export function analyzeDomain(inputURL) {
                 continue;
             }
 
-            const distance = levenshteinDistance(
-                domainName,
-                keyword
-            );
-
-            const similarity = calculateSimilarity(
-                domainName,
-                keyword
-            );
+            const { distance, similarity } = editMetrics(domainName, keyword);
 
             const transposition = isAdjacentTransposition(
                 domainName,

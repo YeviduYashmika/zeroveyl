@@ -83,21 +83,22 @@ export function analyzeVisualSimilarity(
         };
     }
 
-    const decoded = decodeDomainName(domainName);
-    const brand = decodeDomainName(brandKeyword);
+    return compareVisualProfiles(visualProfile(domainName), visualProfile(brandKeyword));
+}
 
-    const domainSkeleton =
-        createVisualSkeleton(decoded);
+// Preserve the same normalization order as the individual string checks.
+export function visualProfile(name) {
+    const decoded = decodeDomainName(name);
+    return { decoded, skeleton: createVisualSkeleton(decoded), mixedScripts: hasMixedScripts(decoded) };
+}
 
-    const brandSkeleton =
-        createVisualSkeleton(brand);
-
-    const mixedScripts = hasMixedScripts(decoded);
+export function compareVisualProfiles(domain, keyword) {
+    const { decoded, mixedScripts } = domain;
 
     // Identical names are not visual substitutions
     if (
-        decoded === brand ||
-        domainSkeleton !== brandSkeleton
+        decoded === keyword.decoded ||
+        domain.skeleton !== keyword.skeleton
     ) {
         return {
             isMatch: false,

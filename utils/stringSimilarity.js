@@ -44,6 +44,10 @@ export function levenshteinDistance(first, second) {
 // Calculate normalized string similarity
 export function calculateSimilarity(first, second) {
 
+    return editMetrics(first, second).similarity;
+}
+
+export function editMetrics(first, second) {
     const distance = levenshteinDistance(first, second);
 
     const maxLength = Math.max(
@@ -51,11 +55,7 @@ export function calculateSimilarity(first, second) {
         Array.from(second.toLowerCase()).length
     );
 
-    if (maxLength === 0) {
-        return 1;
-    }
-
-    return 1 - distance / maxLength;
+    return { distance, similarity: maxLength === 0 ? 1 : 1 - distance / maxLength };
 }
 
 // Detect adjacent character transposition

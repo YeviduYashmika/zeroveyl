@@ -13,7 +13,7 @@ npm run validate:holdout -- "$csv"
 if ($LASTEXITCODE -eq 0) { Start-Process .\reports\holdout.html }
 ```
 
-Stop if a command fails. The script writes aggregate HTML and JSON to the ignored reports directory. A failed run can leave a previous report there. The runner checks the original CSV size and digest, the ordered sample digest and the Phase 4.8 rule sources (with LF line endings). Use the Phase 4.9 revision to reproduce this historical comparison after changing the detector. Source checks do not cover installed dependencies. Use the locked versions.
+Stop if a command fails. The script writes aggregate HTML and JSON to the ignored reports directory. A failed run can leave a previous report there. The runner checks the original CSV size and digest, the ordered sample digest and one of two pinned source builds (with LF line endings). The report distinguishes the original 4.8 rules from the 8.4 optimization. Both produced identical full address analysis on all 10,000 holdout inputs during development. Use the Phase 4.9 revision to reproduce this historical comparison after changing the detector. Source checks do not cover installed dependencies. Use the locked versions.
 
 ## Data separation
 

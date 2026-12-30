@@ -45,6 +45,7 @@ footer{font-size:14px}a{text-underline-offset:3px}
 </style></head>
 <body><main><header><strong>ZERO<b>VEYL</b></strong><span>Phase 4.9 &nbsp; / &nbsp; Offline validation</span></header>
 <section><div class="tag">UCI PhiUSIIL &nbsp; / &nbsp; ${n(m.total)} held-out addresses</div>
+<p>Implementation · ${escape(r.ruleBuild ?? "4.8 original")}</p>
 <h1>Phase 4.8 flagged ${n(m.tp)} of ${n(cases)} phishing examples</h1>
 <p>The rules used only the URL and domain. The sample comes from the same historical dataset as earlier tests, with different domain groups. No sites were visited. Page content, list matches and domain age were excluded.</p>
 <div class="cards">
