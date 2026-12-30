@@ -145,6 +145,12 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 8.5 · Extension security and privacy
+
+Run `npm run build` and `npm run audit:extension` to check the eight packaged
+files, permissions and connection policy. See the [security review](docs/extension-security.md)
+for local storage, optional registry requests and browser verification.
+
 ### Phase 8.4 · URL analysis performance
 
 Run `npm run measure:performance` under Node 24. The offline benchmark uses

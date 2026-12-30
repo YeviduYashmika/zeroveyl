@@ -1,7 +1,9 @@
+import { inspectTree, checkBuild } from "./extensionPolicy.js";
 import { build } from "esbuild";
 import { copyFile, mkdir } from "node:fs/promises";
 
 // Build only extension files. Test fixtures and lab scenarios stay outside dist.
+inspectTree("dist", false);
 const pages = ["popup", "options"];
 await build({
     entryPoints: pages.map(page => `${page}/${page}.js`),
@@ -26,4 +28,5 @@ for (const page of pages) {
 for (const file of ["manifest.json", "THIRD_PARTY_NOTICES.txt"]) {
     await copyFile(file, `dist/${file}`);
 }
+checkBuild(".");
 console.log("Zeroveyl is ready to load from dist/.");

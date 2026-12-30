@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, linkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import manifest from "../manifest.json" with { type: "json" };
+import registry from "../data/rdapServers.json" with { type: "json" };
+import { checkManifest, inspectTree, policy } from "../scripts/extensionPolicy.js";
+
+test("only the reviewed capabilities and policy pass", () => {
+    checkManifest(manifest);
+    for (const extra of [{ host_permissions: ["<all_urls>"] }, { background: {} },
+        { permissions: [...manifest.permissions,"tabs"] }, { content_scripts: [] },
+        { content_security_policy: { extension_pages: policy() + " https://example.test" } }]) {
+        assert.throws(() => checkManifest({ ...manifest, ...extra }), /manifest/);
+    }
+});
+
+test("connections are restricted to the bundled HTTPS domain paths", () => {
+    const targets = manifest.content_security_policy.extension_pages.split("connect-src ")[1].split(" ");
+    assert.deepEqual(new Set(targets), new Set(registry.services.map(([url]) => url + "domain/")));
+    assert.ok(targets.every(url => url.startsWith("https://") && !url.includes("*")));
+});
+
+test("reject noncanonical or overbroad registry sources", () => {
+    for (const url of ["http://desk.test/","https://*.test/","https://desk.test/../",
+        "https://desk.test/;","https://desk.test/?q=x","https://a@desk.test/"]) {
+        assert.throws(() => policy([[url]]));
+    }
+});
+
+function folder(t) {
+    const path = mkdtempSync(join(tmpdir(), "zeroveyl-build-"));
+    t.after(() => rmSync(path, { recursive: true, force: true }));
+    return path;
+}
+
+test("preflight accepts partial builds and rejects unexpected nested files", t => {
+    const dir = folder(t);
+    mkdirSync(join(dir, "popup"));
+    inspectTree(dir, false);
+    assert.throws(() => inspectTree(dir), /Missing/);
+    writeFileSync(join(dir, "popup", "extra.txt"), "fixture");
+    assert.throws(() => inspectTree(dir, false), /Unexpected/);
+});
+
+test("preflight rejects linked files even under a permitted name", t => {
+    const dir = folder(t);
+    const file = join(dir, "manifest.json");
+    writeFileSync(file, "{}");
+    linkSync(file, join(dir, "THIRD_PARTY_NOTICES.txt"));
+    assert.throws(() => inspectTree(dir, false), /linked/);
+});

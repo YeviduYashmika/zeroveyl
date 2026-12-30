@@ -1,6 +1,6 @@
 {
   "name": "zeroveyl",
-  "version": "0.4.0-dev.20",
+  "version": "0.4.0-dev.21",
   "description": "Privacy-focused phishing risk detection browser extension.",
   "main": "index.js",
   "directories": {
@@ -14,6 +14,7 @@
     "study:features": "node scripts/studyFeatures.js",
     "evaluate:uci": "node scripts/evaluateUci.js",
     "audit:lab": "node --expose-gc scripts/auditLab.js",
+    "audit:extension": "node scripts/auditExtension.js",
     "validate:hybrid": "node scripts/validateHybrid.js",
     "validate:page": "node scripts/validatePage.js",
     "review:page": "node scripts/reviewPage.js",
