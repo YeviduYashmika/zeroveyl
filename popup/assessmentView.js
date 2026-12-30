@@ -95,7 +95,7 @@ export function renderAssessment(doc, assessment, hostname, analysis = null,
     el("recommendation").textContent = recommendation;
 
     // Lead with the specific reason when an address alert has only a generic description.
-    const addressAlert = (level === "suspicious" || level === "high") &&
+    const addressAlert = !assessment.directWarning && (level === "suspicious" || level === "high") &&
         ["url", "domain"].includes(findings[0]?.source);
     const primary = addressAlert ? findings[0].message : description;
     el("risk-description").textContent = notice?.only ? notice.detail : notice?.other ?? primary;

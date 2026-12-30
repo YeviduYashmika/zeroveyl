@@ -4,6 +4,19 @@ Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
 
+## Phase 8.2 · Warning priority
+
+An exact phishing list match stays first. Otherwise a request for a card PIN
+or recovery phrase takes priority over a lockout threat, followed by an
+existing High Risk address warning. This changes the headline and advice
+without changing the URL score or reordering the supporting evidence.
+A fresh complete check can clear a previous page warning.
+
+When a lookalike and external form trigger escalation, the explanation
+distinguishes an HTTP destination from a GET submission. Only a route
+targeting another hostname can supply that specific evidence. The correlation
+report still compares the current rules with the frozen 7.5 results.
+
 ## Phase 8.1 · Combined warnings
 
 A possible brand typo alongside a password form targeting another hostname

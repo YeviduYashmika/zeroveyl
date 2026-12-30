@@ -27,8 +27,9 @@ export function combineAssessment(base, page, hostname) {
     const lookalike = hasPassword && external && base.findings.find(f =>
         f.source === "domain" && f.type === "POTENTIAL_TYPOSQUATTING" && f.brand);
     // A separate form on the page must not supply evidence about this recipient.
-    const riskyRecipient = lookalike && routes.some(r => r.relation === "other" &&
-        (r.method === "get" || r.scheme === "http:"));
+    const externalHTTP = lookalike && routes.some(r => r.relation === "other" && r.scheme === "http:");
+    const externalGET = lookalike && routes.some(r => r.relation === "other" && r.method === "get");
+    const riskyRecipient = externalHTTP || externalGET;
     const escalateRecipient = lookalike && (riskyRecipient || insecurePage || urgent || mismatch || conflict);
     const partial = !usable || page.ready !== "complete" || claim === "incomplete" ||
         signals.code === null || p.unowned > 0 || routes.includes("unknown");
@@ -60,13 +61,23 @@ export function combineAssessment(base, page, hostname) {
     const original = base.findings.filter(f => !(insecurePage && f.type === "INSECURE_PROTOCOL"));
     const findings = base.level === "high" ? [...original, ...clues] : [...clues, ...original];
     const result = { ...base, findings, partial };
-    if (base.level === "high") return result;
+    // Rank the headline independently of the evidence list. Direct requests
+    // need specific advice even when the address already crossed the threshold.
+    const listed = original.some(f => f.type === "PHISHING_LIST_MATCH");
+    if (base.level === "high" && (listed || !(secret || lockout))) return result;
+    if (secret || lockout) {
+        return { ...result, level: "high", verdict: "High Risk", directWarning: true,
+            description: secret ? clues[0].message : "A lockout threat pressures you to enter a password.",
+            recommendation: secret ? "Do not share a card PIN or recovery phrase. Leave this page." :
+                "Do not enter credentials. Open the service from a trusted bookmark." };
+    }
 
     const corroborated = (mismatch || conflict) && (exposure || urgent || domainClue);
     function explainRecipient() {
         const pair = "The domain resembles " + lookalike.brand + " and a password form targets another host.";
         if (insecurePage) return pair + " The page lacks a secure connection.";
-        if (riskyRecipient) return pair + " A form targeting another host uses HTTP or GET.";
+        if (externalHTTP) return pair + " An external destination uses unencrypted HTTP.";
+        if (externalGET) return pair + " An external form uses GET, which can expose passwords in URLs.";
         if (urgent) return pair + " The page urges immediate action.";
         if (conflict) return pair + " The sign-in names conflict.";
         if (mismatch) return pair + " The sign-in name does not match the domain.";
@@ -86,13 +97,10 @@ export function combineAssessment(base, page, hostname) {
             "The address also raises a warning for " + brand.name + ".";
         return identity + " " + reason;
     }
-    if (secret || lockout || corroborated || escalateRecipient) {
+    if (corroborated || escalateRecipient) {
         return { ...result, level: "high", verdict: "High Risk",
-            description: secret ? clues[0].message :
-                lockout ? "A lockout threat pressures you to enter a password." :
-                explainPair(),
-            recommendation: secret ? "Do not share a card PIN or recovery phrase. Leave this page." :
-                "Do not enter credentials. Open the service from a trusted bookmark." };
+            description: explainPair(),
+            recommendation: "Do not enter credentials. Open the service from a trusted bookmark." };
     }
     if (clues.length) {
         return { ...result, level: "suspicious", verdict: "Suspicious",

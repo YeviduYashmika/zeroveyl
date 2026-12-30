@@ -145,6 +145,19 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 8.2 · Warning priority
+
+An exact phishing list match stays first. Otherwise a request for a card PIN
+or recovery phrase takes priority over a lockout threat, followed by an
+existing High Risk address warning. This changes the headline and advice
+without changing the URL score or reordering the supporting evidence.
+A fresh complete check can clear a previous page warning.
+
+When a lookalike and external form trigger escalation, the explanation
+distinguishes an HTTP destination from a GET submission. Only a route
+targeting another hostname can supply that specific evidence. The correlation
+report still compares the current rules with the frozen 7.5 results.
+
 ### Phase 8.1 · Offline comparison
 
 The report compares the installed rules with frozen 7.5 verdicts and keeps

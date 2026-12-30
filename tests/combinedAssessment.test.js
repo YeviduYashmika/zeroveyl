@@ -265,3 +265,23 @@ test("a fresh secure POST clears the prior escalation without clearing the warni
     assert.ok(!types(fresh).includes("PAGE_HTTP_TARGET"));
     assert.match(fresh.description, /Verify the recipient/);
 });
+
+test("direct warnings outrank registration evidence without changing the address", () => {
+    const aged = applyDomainAge(recent.assessment, 1);
+    const before = structuredClone(aged);
+    const check = signals => combineAssessment(aged, page({ signals }), recent.analysis.hostname);
+    assert.match(check({ pressure: "lockout" }).description, /lockout/);
+    assert.match(check({ pressure: "lockout", recovery: true }).description, /recovery phrase/);
+    assert.equal(check({}).description, aged.description);
+    assert.deepEqual(aged, before);
+});
+
+test("external HTTP and GET are explained independently across forms", () => {
+    const check = routes => combine(page({ routes }), recent).description;
+    assert.match(check([http, get]), /unencrypted HTTP/);
+    assert.doesNotMatch(check([http, get]), /GET/);
+    const externalGet = { ...other, method: "get" };
+    assert.match(check([externalGet, { ...http, relation: "host" }]), /GET/);
+    assert.doesNotMatch(check([externalGet]), /HTTP/);
+    assert.equal(check([externalGet, http]), check([http, externalGet]));
+});

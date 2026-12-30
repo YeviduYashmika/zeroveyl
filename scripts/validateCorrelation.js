@@ -20,7 +20,7 @@ const report = `<!doctype html><html lang="en"><meta charset="utf-8">
 b,th{color:#65e1db}h1{line-height:1.1;font-size:clamp(32px,5vw,54px)}p{max-width:75ch;color:#bdcde1}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid #29405b}
 section{overflow:auto}mark{background:#462f25;color:#ffc28c;padding:3px}h2{margin-top:36px}</style>
-<body><b>ZEROVEYL &nbsp; / &nbsp; 8.1 &nbsp; / &nbsp; OFFLINE VALIDATION</b>
+<body><b>ZEROVEYL &nbsp; / &nbsp; 8.2 &nbsp; / &nbsp; OFFLINE VALIDATION</b>
 <h1>${changed.length} verdict changes across ${rows.length} simulations</h1>
 <p>Compare the frozen 7.5 verdicts with the installed rules. Warnings include Suspicious and High Risk.
 A stronger warning on an already flagged case adds no detection. Unknown stays separate.</p>

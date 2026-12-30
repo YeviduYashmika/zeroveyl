@@ -277,3 +277,25 @@ test("context appears only for a fresh check and clears on retry, failure and na
         assert.equal(ui.get("provider-detail").textContent, "");
     }
 });
+
+test("a direct request leads even with a high address and resets on recheck", () => {
+    const ui = popup();
+    const base = classifyRisk({ ...local, riskScore: 70 });
+    const result = combineAssessment(base, secret, local.hostname);
+    ui.show(result, local);
+    assert.equal(ui.get("risk-status").textContent, "High Risk");
+    assert.match(ui.get("risk-description").textContent, /card PIN/);
+    assert.match(ui.get("recommendation").textContent, /Do not share/);
+    assert.equal(result.findings[0].source, "url");
+    ui.show(base, local);
+    assert.equal(ui.get("risk-description").textContent, base.findings[0].message);
+});
+
+test("a verified list match stays ahead of direct requests in the popup", () => {
+    const ui = popup();
+    const base = classifyRisk(local, "match");
+    ui.show(combineAssessment(base, secret, local.hostname), local, "match");
+    assert.equal(ui.get("risk-status").textContent, "Reported Phishing");
+    assert.equal(ui.get("risk-description").textContent, base.description);
+    assert.equal(ui.get("recommendation").textContent, base.recommendation);
+});
