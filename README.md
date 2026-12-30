@@ -145,6 +145,26 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 7.5 · Offline comparison
+
+Run `npm run validate:correlation` with Node 24. Open `reports/correlation.html`
+or inspect `reports/correlation.json`. The baseline stores verdicts from running
+the Phase 7.3 combined assessment on the same ordered cases before scoring
+the current rules. Keep the scenario IDs and inputs fixed for comparisons.
+
+Four fictional profiles each repeat eight form settings. Address checks use
+in-memory .com strings to exercise suffix rules. The simulated DOM uses .test
+hosts to model relative destinations, subdomains and providers. No site is
+visited. A/C assume unauthorized collection and B/D assume authorized use.
+These labels describe hypothetical intent, never ownership of actual names.
+The short phrase “Act now” tests a near miss for the urgency rule.
+
+Both versions warn on 9 of 16 cases per group of assumed intent. Five per
+group are Low Risk and two are Unknown. Phase 7.4 raises four warnings per
+group to High Risk. This includes four stronger false alarms. The scenarios
+are designed stress tests, separate from the earlier review. They share
+patterns and are unsuitable for estimating population rates.
+
 ### Phase 7.4 · Combined warnings
 
 A possible brand typo alongside a password form targeting another hostname
