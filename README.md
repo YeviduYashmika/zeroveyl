@@ -145,6 +145,12 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 7.3 · Sign-in provider context
+
+After **Check page**, the popup can explain a matching sign-in origin or
+ask you to verify a different password recipient. This information never
+reduces risk. See [provider checks and limits](docs/page-check.md).
+
 ### Phase 7.2 · Explain password exposure
 
 The popup now labels a Suspicious verdict based solely on insecure account

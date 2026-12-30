@@ -18,7 +18,7 @@ export function createVerdictSession(render) {
         if (state === "pending") scope = snapshot ? "Checking again · Previous result shown" : "Checking page · Address result shown";
         if (state === "failed") scope = snapshot ? "Retry failed · Previous page result shown" : "Page unavailable · Address result shown";
         if (state === "partialRetry") scope = "Incomplete retry · Previous warning shown";
-        render(result, analysis, listStatus, scope);
+        render(result, analysis, listStatus, scope, state === "checked" ? snapshot : null);
     }
     return {
         setAddress(value) {

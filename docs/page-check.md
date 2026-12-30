@@ -4,6 +4,35 @@ Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
 
+## Phase 7.3 · Sign-in provider context
+
+After a fresh, complete Low Risk check, the popup can show a neutral explanation
+when a recognized sign-in claim agrees with one of these exact HTTPS origins.
+
+| Service | Page hostname |
+| --- | --- |
+| Google | accounts.google.com |
+| Microsoft | login.microsoftonline.com or login.live.com |
+| Apple | appleid.apple.com |
+| GitHub | github.com |
+
+These are example origin mappings, not a directory of verified login routes.
+Only the default HTTPS port qualifies. The page must have one password form
+using same-origin HTTPS POST, with no unowned password fields, code hints,
+pressure or secret requests. A low-severity URL keyword such as account can
+remain visible. Other findings suppress this explanation.
+
+A different host or port prompts review even when a brand is recognized.
+The snapshot contains destination categories only. It cannot verify provider
+agreements, JavaScript submission, page ownership or who initiated sign-in.
+Recognition never changes a score, hides a warning or grants permission.
+The context clears on retry, failure or navigation.
+
+Run `node --test tests/assessmentView.test.js` for simulated provider cases.
+With `npm run lab`, visit `http://127.0.0.1:8080/forms/external` and choose
+**Check page**. Expect **Different receiving host**. Try **Different port**
+for **Different receiving origin** and **Relative POST** for neither notice.
+
 ## Phase 7.2 · Exposure warnings
 
 A Suspicious result supported only by an HTTP account address, an insecure

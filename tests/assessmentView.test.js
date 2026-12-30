@@ -31,8 +31,8 @@ function popup() {
     const elements = new Map(ids.map(id => [id, element()]));
     const get = id => elements.get(id);
     const doc = { createElement: element, getElementById: get };
-    const show = (result, info = analysis, status = "empty", scope) =>
-        renderAssessment(doc, result, info?.hostname ?? "Unavailable", info, status, scope);
+    const show = (result, info = analysis, status = "empty", scope, snapshot, origin) =>
+        renderAssessment(doc, result, info?.hostname ?? "Unavailable", info, status, scope, snapshot, origin);
     return { get, show, rows: () => get("security-findings").children };
 }
 
@@ -194,4 +194,86 @@ test("the local lab retains its address warning alongside the form warning", () 
     assert.equal(ui.get("risk-status").textContent, "Suspicious");
     assert.match(ui.get("risk-description").textContent, /IP address/);
     assert.match(ui.get("exposure-notice").textContent, /GET/);
+});
+
+import { providerContext } from "../popup/providerContext.js";
+import { TRUSTED_BRANDS } from "../data/trustedBrands.js";
+
+function providerPage(id = "google") {
+    const snapshot = prepareProbe("https://desk.test/", {})();
+    snapshot.passwords.claim = { brand: TRUSTED_BRANDS.findIndex(b => b.id === id), source: "heading" };
+    return snapshot;
+}
+const google = "https://accounts.google.com";
+const clean = classifyRisk(analysis);
+
+test("listed sign-in origins require their own brand and same-origin HTTPS POST", () => {
+    for (const [origin, id] of [[google, "google"], ["https://login.microsoftonline.com", "microsoft"],
+        ["https://login.live.com", "microsoft"], ["https://appleid.apple.com", "apple"], ["https://github.com", "github"]]) {
+        const info = analyzeWebsite(origin + "/");
+        const page = providerPage(id);
+        const result = combineAssessment(classifyRisk(info), page, info.hostname);
+        assert.equal(providerContext(origin, page, result)?.kind, "context", origin);
+        assert.equal(providerContext(origin, providerPage("paypal"), clean), null);
+    }
+});
+
+test("lookalikes, extra subdomains, other ports and HTTP never match", () => {
+    for (const origin of [google + ".access.test", "https://id.accounts.google.com", google + ":8443",
+        "http://accounts.google.com", "https://google.com"]) {
+        assert.equal(providerContext(origin, providerPage(), clean), null);
+    }
+});
+
+test("incomplete checks, warnings and sensitive prompts suppress provider recognition", () => {
+    for (const change of [{ ready: "loading" }, { secure: false }, { html: false }]) {
+        assert.equal(providerContext(google, { ...providerPage(), ...change }, clean), null);
+    }
+    for (const change of [{ partial: true }, { level: "unknown" }, { level: "high" },
+        { level: "suspicious" }, { findings: [{ type: "OTHER" }] }]) {
+        assert.equal(providerContext(google, providerPage(), { ...clean, ...change }), null);
+    }
+    for (const change of [{ pin: true }, { recovery: true }, { pressure: "urgent" }, { code: true }, { code: null }]) {
+        const page = providerPage();
+        Object.assign(page.passwords.signals, change);
+        assert.equal(providerContext(google, page, clean), null);
+    }
+});
+
+test("unknown, GET and multiple form destinations never produce provider recognition", () => {
+    for (const change of [{ claim: "none" }, { unowned: 1 }, { routes: ["unknown"] }, { routes: ["dialog"] },
+        { forms: 2 }, { routes: [{ relation: "origin", scheme: "https:", method: "get" }] }]) {
+        const page = providerPage();
+        Object.assign(page.passwords, change);
+        assert.equal(providerContext(google, page, clean), null);
+    }
+});
+
+test("different recipients prompt review without replacing a reported phishing verdict", () => {
+    const ui = popup();
+    const match = classifyRisk(analysis, "match");
+    for (const relation of ["host", "other"]) {
+        const page = providerPage();
+        page.passwords.routes[0].relation = relation;
+        assert.equal(providerContext(google, page, match).kind, "review");
+        ui.show(match, analysis, "match", "Address + page", page, google);
+        assert.equal(ui.get("risk-status").textContent, "Reported Phishing");
+        assert.equal(ui.get("provider-context").dataset.kind, "review");
+    }
+});
+
+test("context appears only for a fresh check and clears on retry, failure and navigation", () => {
+    const ui = popup();
+    const info = analyzeWebsite(google + "/");
+    const session = createVerdictSession((result, current, status, scope, snapshot) =>
+        ui.show(result ?? classifyRisk(null), current, status, scope, snapshot, google));
+    session.setAddress({ analysis: info, assessment: classifyRisk(info), listStatus: "empty" });
+    assert.equal(ui.get("provider-context").hidden, true);
+    for (const event of ["pending", "failed", "changed"]) {
+        session.onPage("checked", providerPage());
+        assert.equal(ui.get("provider-title").textContent, "Google sign-in context");
+        session.onPage(event);
+        assert.equal(ui.get("provider-context").hidden, true);
+        assert.equal(ui.get("provider-detail").textContent, "");
+    }
 });

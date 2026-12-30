@@ -164,3 +164,15 @@ h4 { color: var(--muted); }
     color: #ffe1ad;
     font-size: 12px;
 }
+
+#provider-context {
+    margin-top: 10px;
+    padding: 9px 11px;
+    background: #102338;
+    color: #cfdef2;
+    font-size: 12px;
+    border-radius: 8px;
+}
+#provider-title { display: block; color: #9cd8ff; margin-bottom: 3px; }
+#provider-context[data-kind="review"] { background: #32291f; }
+#provider-context[data-kind="review"] #provider-title { color: #ffd18c; }

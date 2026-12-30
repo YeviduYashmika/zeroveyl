@@ -1,3 +1,4 @@
+import { providerContext } from "./providerContext.js";
 import { exposureNotice } from "./exposureNotice.js";
 import { listMessages } from "../intel/phishtank.js";
 
@@ -72,10 +73,15 @@ function renderDomain(doc, analysis) {
 
 // Render local strings only. Do not accept page markup, scores or full URLs.
 export function renderAssessment(doc, assessment, hostname, analysis = null,
-    listStatus = "skipped", scope = "Address checks") {
+    listStatus = "skipped", scope = "Address checks", snapshot = null, origin = null) {
     const el = id => doc.getElementById(id);
     const { level, verdict, description, recommendation, findings } = assessment;
     el("verdict-panel").className = "verdict-panel " + level;
+    const context = providerContext(origin, snapshot, assessment);
+    el("provider-context").hidden = !context;
+    el("provider-context").dataset.kind = context?.kind ?? "";
+    el("provider-title").textContent = context?.title ?? "";
+    el("provider-detail").textContent = context?.detail ?? "";
     const notice = exposureNotice(assessment);
     el("risk-status").textContent = notice?.only ? notice.heading : verdict;
     const detail = el("exposure-notice");

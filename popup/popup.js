@@ -42,7 +42,7 @@ document.addEventListener(
                 return;
             }
 
-            const session = createVerdictSession((result, analysis, listStatus, scope) => {
+            const session = createVerdictSession((result, analysis, listStatus, scope, snapshot) => {
                 if (!result) {
                     document.getElementById("check-age").hidden = true;
                     renderAssessment(document, { ...classifyRisk(null),
@@ -58,7 +58,8 @@ document.addEventListener(
                     }, "Unsupported page", null, "skipped", "Address unavailable");
                     return;
                 }
-                renderAssessment(document, result, analysis.hostname, analysis, listStatus, scope);
+                renderAssessment(document, result, analysis.hostname, analysis, listStatus, scope,
+                    snapshot, snapshot ? new URL(tab.url).origin : null);
             });
 
             // Observe navigation before waiting for the optional list lookup.
