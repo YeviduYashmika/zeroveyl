@@ -24,6 +24,8 @@ export function combineAssessment(base, page, hostname) {
     const get = routes.some(r => r.method === "get");
     const exposure = insecurePage || insecureTarget || get;
     const external = routes.some(r => r.relation === "other");
+    const lookalike = hasPassword && external && base.findings.find(f =>
+        f.source === "domain" && f.type === "POTENTIAL_TYPOSQUATTING" && f.brand);
     const partial = !usable || page.ready !== "complete" || claim === "incomplete" ||
         signals.code === null || p.unowned > 0 || routes.includes("unknown");
 
@@ -47,6 +49,8 @@ export function combineAssessment(base, page, hostname) {
             "Urgent wording accompanies the sign-in identity warning.");
     }
 
+    if (lookalike && !urgent) add("PAGE_EXTERNAL", "A password form targets another host.");
+
     // Keep a verified list finding first. A password-specific warning replaces
     // the generic HTTP clue in this view only. Preserve other address evidence.
     const original = base.findings.filter(f => !(insecurePage && f.type === "INSECURE_PROTOCOL"));
@@ -55,11 +59,25 @@ export function combineAssessment(base, page, hostname) {
     if (base.level === "high") return result;
 
     const corroborated = (mismatch || conflict) && (exposure || urgent || domainClue);
-    if (secret || lockout || corroborated) {
+    function explainPair() {
+        if (!corroborated) {
+            return "The domain resembles " + lookalike.brand + " and a password form targets another host.";
+        }
+        const identity = conflict ? "The title and heading name different sign-in services." :
+            brand.name + " sign-in appears outside its listed domains.";
+        const reason = insecurePage ? (page.scheme === "http:" ? "The page uses HTTP." :
+            "The page lacks a secure context.") :
+            insecureTarget ? "A password form targets HTTP." :
+            get ? "A password form uses GET." :
+            urgent ? "The page urges you to act quickly." :
+            "The address also raises a warning for " + brand.name + ".";
+        return identity + " " + reason;
+    }
+    if (secret || lockout || corroborated || lookalike) {
         return { ...result, level: "high", verdict: "High Risk",
             description: secret ? clues[0].message :
                 lockout ? "A lockout threat pressures you to enter a password." :
-                "A sign-in identity warning is supported by another risk indicator.",
+                explainPair(),
             recommendation: secret ? "Do not share a card PIN or recovery phrase. Leave this page." :
                 "Do not enter credentials. Open the service from a trusted bookmark." };
     }

@@ -194,3 +194,48 @@ test("navigation invalidates page evidence and blocks late list, age and page up
         assert.equal(ui.last().scope, "Page changed");
     }
 });
+
+test("brand typo plus a different password host raises risk once without changing the address", () => {
+    const before = structuredClone(recent);
+    const result = combine(page({ routes: [other, other] }), recent);
+    assert.equal(result.level, "high");
+    assert.match(result.description, /Facebook.*another host/);
+    assert.equal(types(result).filter(t => t === "PAGE_EXTERNAL").length, 1);
+    assert.ok(types(result).includes("POTENTIAL_TYPOSQUATTING"));
+    assert.deepEqual(recent, before);
+    assert.equal(combine(page(), recent).level, "suspicious");
+});
+
+test("port changes, unknown routes and unowned fields do not establish another host", () => {
+    for (const routes of [[{ ...post, relation: "host" }], ["unknown"], []]) {
+        const result = combine(page({ routes, unowned: routes.length ? 0 : 1 }), recent);
+        assert.equal(result.level, "suspicious");
+        assert.ok(!types(result).includes("PAGE_EXTERNAL"));
+    }
+});
+
+test("stronger messages take priority and pressure already describes the host", () => {
+    const check = signals => combine(page({ routes: [other], signals }), recent);
+    assert.match(check({ pin: true }).description, /card PIN/);
+    assert.match(check({ pressure: "lockout" }).description, /lockout/);
+    const urgent = check({ pressure: "urgent" });
+    assert.equal(urgent.level, "high");
+    assert.ok(types(urgent).includes("PAGE_PRESSURE"));
+    assert.ok(!types(urgent).includes("PAGE_EXTERNAL"));
+});
+
+test("identity explanations name the evidence that raised the warning", () => {
+    for (const [options, reason] of [
+        [{ scheme: "http:", secure: true }, /page uses HTTP/],
+        [{ secure: false }, /secure context/],
+        [{ routes: [http] }, /targets HTTP/],
+        [{ routes: [get] }, /uses GET/],
+        [{ signals: { pressure: "urgent" } }, /quickly/]
+    ]) {
+        const result = combine(page({ claim: github, ...options }));
+        assert.match(result.description, /GitHub/);
+        assert.match(result.description, reason);
+    }
+    assert.match(combine(page({ claim: "conflict", routes: [get] })).description, /different sign-in services.*GET/);
+    assert.match(combine(page({ claim: claimFor("facebook") }), recent).description, /address.*Facebook/);
+});

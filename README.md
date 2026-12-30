@@ -145,6 +145,14 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 7.4 · Combined warnings
+
+A possible brand typo alongside a password form targeting another hostname
+now raises **High Risk**. A different host alone can be legitimate, including
+a sign-in provider or subdomain. This rule cannot establish who controls it.
+The popup also explains which clue strengthened a sign-in identity warning.
+No new permissions, network requests or field values are needed.
+
 ### Phase 7.3 · Sign-in provider context
 
 After **Check page**, the popup can explain a matching sign-in origin or
