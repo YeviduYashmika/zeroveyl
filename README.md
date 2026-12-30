@@ -145,6 +145,24 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 8.6 · Final comparative evaluation
+
+Run Node 24 from the project root. Run `npm test`, `npm run build` and
+`npm run build:lab` first. For the [original UCI CSV](docs/holdout.md), use
+`npm run validate:final -- "$HOME\Downloads\PhiUSIIL_Phishing_URL_Dataset.csv"`
+in PowerShell. Keep this data outside the repository. Without the file,
+`npm run validate:final` explicitly skips UCI. A supplied invalid CSV fails.
+
+Open `reports/final.html` only after success. The aggregate JSON in
+`reports/final.json` includes the run time and, for full runs, source and
+dataset hashes. Failed runs may leave older reports. The command rechecks
+the build, runs the guarded lab audit, evaluates simulated pages and
+correlation cases, and times local address analysis. It never visits sample
+addresses. The historical UCI holdout measures URL rules alone. The two
+fictional suites overlap in purpose and informed development. Keep all
+three results separate. Unknown cases are excluded from rate denominators.
+Run `npm audit` separately and complete the [Chrome checks](docs/extension-security.md).
+
 ### Phase 8.5 · Extension security and privacy
 
 Run `npm run build` and `npm run audit:extension` to check the eight packaged

@@ -19,6 +19,7 @@
     "validate:page": "node scripts/validatePage.js",
     "review:page": "node scripts/reviewPage.js",
     "validate:correlation": "node scripts/validateCorrelation.js",
+    "validate:final": "node scripts/validateFinal.js",
     "measure:performance": "node scripts/measurePerformance.js",
     "validate:holdout": "node scripts/validateHoldout.js",
     "evaluate": "node --expose-gc scripts/evaluate.js",
