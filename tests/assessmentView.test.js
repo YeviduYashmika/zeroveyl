@@ -134,3 +134,64 @@ test("host and finding text stay literal, even for unexpected source names", () 
     assert.equal(ui.rows()[0].children[0].textContent, "Other");
     assert.equal(ui.rows()[0].children[1].textContent, literal);
 });
+
+import { pageCases } from "../scripts/evaluation/pageCases.js";
+import { prepareProbe } from "../scripts/evaluation/pageProbe.js";
+
+function showCase(ui, id, status = "empty") {
+    const { url, settings } = pageCases.find(c => c.id === id);
+    const info = analyzeWebsite(url);
+    const result = combineAssessment(classifyRisk(info, status), prepareProbe(url, settings)(), info.hostname);
+    const copy = structuredClone(result);
+    ui.show(result, info, status);
+    assert.deepEqual(result, copy);
+    return result;
+}
+
+test("exposure headings apply equally to legitimate and phishing examples", () => {
+    const ui = popup();
+    for (const id of ["B09", "P09", "B10", "P10", "B15", "P15"]) {
+        const result = showCase(ui, id);
+        assert.equal(result.level, "suspicious");
+        assert.equal(ui.get("risk-status").textContent, "Password exposure risk");
+        assert.match(ui.get("risk-description").textContent, id.endsWith("10") ? /GET/ : /HTTP/);
+        assert.equal(ui.get("exposure-notice").hidden, false);
+        assert.match(ui.get("recommendation").textContent, /Do not enter/);
+    }
+});
+
+test("an HTTP account path alone does not imply a detected password form", () => {
+    const ui = popup();
+    const info = analyzeWebsite("http://desk.test/signin/15");
+    ui.show(classifyRisk(info), info);
+    assert.equal(ui.get("risk-status").textContent, "Connection risk");
+    assert.match(ui.get("risk-description").textContent, /unencrypted HTTP/);
+});
+
+test("a list hit stays first even when a form uses GET", () => {
+    const ui = popup();
+    showCase(ui, "B10", "match");
+    assert.equal(ui.get("risk-status").textContent, "Reported Phishing");
+    assert.match(ui.get("exposure-notice").textContent, /GET/);
+    assert.equal(ui.rows()[0].children[0].textContent, "List");
+});
+
+test("pressure, unknown and low results clear an earlier exposure explanation", () => {
+    const ui = popup();
+    for (const [id, title] of [["B08", "High Risk"], ["B16", "Suspicious"], ["P11", "Unknown"], ["B01", "Low Risk"]]) {
+        showCase(ui, "B09");
+        showCase(ui, id);
+        assert.equal(ui.get("risk-status").textContent, title);
+        assert.equal(ui.get("exposure-notice").hidden, true);
+        assert.equal(ui.get("exposure-notice").textContent, "");
+    }
+});
+
+test("the local lab retains its address warning alongside the form warning", () => {
+    const ui = popup();
+    const page = prepareProbe("http://desk.test/", { method: "get" })();
+    ui.show(combineAssessment(classifyRisk(local), page, local.hostname), local);
+    assert.equal(ui.get("risk-status").textContent, "Suspicious");
+    assert.match(ui.get("risk-description").textContent, /IP address/);
+    assert.match(ui.get("exposure-notice").textContent, /GET/);
+});

@@ -145,6 +145,15 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 7.2 · Explain password exposure
+
+The popup now labels a Suspicious verdict based solely on insecure account
+transport or form submission as **Connection risk** or **Password exposure risk**.
+The amber warning and advice remain. A legitimate site can also mishandle a
+password. Mixed warnings retain their original heading and show exposure
+separately. The detection rules and historical benchmark counts stay unchanged.
+See [the local checks](docs/page-check.md).
+
 ### Phase 7.1 · Review missed cases and false alarms
 
 Run `npm run review:page` and open `reports/page-review.html`. The

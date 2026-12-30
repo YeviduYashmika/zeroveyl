@@ -1,3 +1,4 @@
+import { exposureNotice } from "./exposureNotice.js";
 import { listMessages } from "../intel/phishtank.js";
 
 const symbols = {
@@ -75,7 +76,13 @@ export function renderAssessment(doc, assessment, hostname, analysis = null,
     const el = id => doc.getElementById(id);
     const { level, verdict, description, recommendation, findings } = assessment;
     el("verdict-panel").className = "verdict-panel " + level;
-    el("risk-status").textContent = verdict;
+    const notice = exposureNotice(assessment);
+    el("risk-status").textContent = notice?.only ? notice.heading : verdict;
+    const detail = el("exposure-notice");
+    detail.hidden = !notice;
+    detail.textContent = !notice ? "" : notice.only ?
+        "This warning concerns how data could be exposed. It does not establish phishing." :
+        notice.heading + ". " + notice.detail;
     el("website-domain").textContent = hostname;
     el("risk-scope").textContent = scope;
     el("risk-symbol").setAttribute("d", symbols[level] ?? symbols.unknown);
@@ -84,7 +91,8 @@ export function renderAssessment(doc, assessment, hostname, analysis = null,
     // Lead with the specific reason when an address alert has only a generic description.
     const addressAlert = (level === "suspicious" || level === "high") &&
         ["url", "domain"].includes(findings[0]?.source);
-    el("risk-description").textContent = addressAlert ? findings[0].message : description;
+    const primary = addressAlert ? findings[0].message : description;
+    el("risk-description").textContent = notice?.only ? notice.detail : notice?.other ?? primary;
     el("list-status").textContent = listMessages[listStatus];
     el("list-status").dataset.warning = String(["match", "unavailable", "expired"].includes(listStatus));
     renderDomain(doc, analysis);

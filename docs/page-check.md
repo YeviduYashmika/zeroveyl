@@ -1,8 +1,32 @@
-# Phase 6.7 · Understand the popup
+# Understand the popup
 
 Opening Zeroveyl runs the existing address and local list checks. **Check page**
 runs a separate, one-time check in the top frame. **Check again** takes a new
 snapshot. Closing the popup discards these details.
+
+## Phase 7.2 · Exposure warnings
+
+A Suspicious result supported only by an HTTP account address, an insecure
+password or code page, a password form targeting HTTP or a GET password form
+gets an exposure-specific heading. A plain HTTP clue alone does not trigger
+this heading. Form settings describe potential exposure. Scripts may alter
+submission, and the extension never observes credentials being sent.
+
+If other clues are present, the popup keeps the original verdict and adds
+an exposure notice. The scope line still names the underlying address rating.
+Exact list hits keep priority. Rechecks clear obsolete notices.
+The Phase 6.8 and 7.1 reports count the original severity levels.
+
+With no list match, run `npm run lab` and choose **Check page** on each example.
+
+- `http://127.0.0.1:8080/forms` keeps Suspicious because of the IP and port.
+  Look for the password exposure notice mentioning GET and HTTP.
+- `http://127.0.0.1:8080/signals/combined` keeps High Risk and shows the
+  connection concern separately.
+- `http://127.0.0.1:8080/forms/search` has no password exposure notice.
+
+Run `node --test tests/assessmentView.test.js` for isolated exposure cases
+without the extra loopback address clues. No real credentials are needed.
 
 ## Read a result
 
