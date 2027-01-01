@@ -48,3 +48,12 @@ A completed check with no password field, code hint or warning clears that
 dismissal. Showing a login again can then warn on the same URL. Wait between
 actions because changes within the 200 ms window can be combined. No field
 values, typed text or extra browser permissions are needed.
+
+### Warning controls
+
+Suspicious shows a compact banner without moving keyboard focus. High Risk opens
+a modal focused on its heading. Press Tab and Enter to expand View details.
+The count includes the main finding when it also appears in the list.
+Escape dismisses the modal like Continue anyway. Leave website replaces the
+current page with a blank document. An in-page warning can be hidden or imitated
+by the page. Open the extension from Chrome's toolbar to confirm a warning.
