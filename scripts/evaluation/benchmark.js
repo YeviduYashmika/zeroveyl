@@ -43,7 +43,7 @@ async function measure(read) {
 export async function measureBuild(folder, version) {
     const manifest = JSON.parse(await readFile(join(folder, "manifest.json"), "utf8"));
     if (manifest.version_name !== version) throw new Error("Build version mismatch.");
-    const files = ["manifest.json", "THIRD_PARTY_NOTICES.txt"];
+    const files = ["watch.bundle.js", "protection.bundle.js", "manifest.json", "THIRD_PARTY_NOTICES.txt"];
     for (const page of ["popup", "options"]) {
         for (const ext of ["bundle.js", "css", "html"]) files.push(page + "/" + page + "." + ext);
     }
@@ -55,11 +55,14 @@ export function minimalPermissions(manifest) {
     const permissions = manifest.permissions;
     const absent = key => manifest[key] === undefined ||
         (Array.isArray(manifest[key]) && manifest[key].length === 0);
-    return Array.isArray(permissions) && permissions.length === 2 &&
+    const manual = absent("optional_host_permissions") && !manifest.background;
+    const optional = JSON.stringify(manifest.optional_host_permissions) === '["http://*/*","https://*/*"]' &&
+        JSON.stringify(manifest.background) === '{"service_worker":"protection.bundle.js"}';
+    return (manual || optional) && Array.isArray(permissions) && permissions.length === 2 &&
         permissions.includes("activeTab") && permissions.includes("scripting") &&
-        ["host_permissions", "content_scripts", "optional_host_permissions",
+        ["host_permissions", "content_scripts",
             "optional_permissions", "web_accessible_resources"].every(absent) &&
-        !manifest.background && !manifest.externally_connectable;
+        !manifest.externally_connectable;
 }
 
 async function mockAgeCheck() {
@@ -102,7 +105,7 @@ export async function benchmark(manifest) {
     return {
         workload: { rules, combined, importMs, heapDelta, entryCount, cacheBytes: Buffer.byteLength(cache) },
         checks: {
-            "Built manifest requests only activeTab and scripting without persistent host access": minimalPermissions(manifest),
+            "Built manifest requests activeTab and scripting with optional web access": minimalPermissions(manifest),
             "List reads received one bucket number per call": bucketReads > 0 && onlyNumbers,
             "Synthetic cache contains no sample host or URL scheme": !/example\.test|https?:/i.test(cache),
             "Mock domain-age request used the registrable domain and omitted credentials and referrer": await mockAgeCheck()

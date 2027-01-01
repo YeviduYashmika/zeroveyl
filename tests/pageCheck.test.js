@@ -280,7 +280,7 @@ test("a stalled tab query cannot start injection after timeout or popup closure"
     }
 });
 
-test("the manifest grants just activeTab and scripting without standing site access", () => {
+test("the manifest keeps mandatory grants narrow with optional site access", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     assert.ok(minimalPermissions(manifest));
     assert.deepEqual(manifest.permissions.toSorted(), ["activeTab", "scripting"]);

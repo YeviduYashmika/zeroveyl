@@ -4,6 +4,7 @@ import { copyFile, mkdir } from "node:fs/promises";
 
 // Build only extension files. Test fixtures and lab scenarios stay outside dist.
 inspectTree("dist", false);
+await mkdir("dist", { recursive: true });
 const pages = ["popup", "options"];
 await build({
     entryPoints: pages.map(page => `${page}/${page}.js`),
@@ -18,6 +19,14 @@ await build({
     legalComments: "eof"
 });
 
+await build({
+    entryPoints: { protection: "protection/worker.js", watch: "protection/watch.js" },
+    outdir: ".", entryNames: "[name].bundle", bundle: true, format: "iife",
+    platform: "browser", target: "chrome120", minify: true, legalComments: "eof"
+});
+for (const name of ["watch.bundle.js", "protection.bundle.js"]) {
+    await copyFile(name, "dist/" + name);
+}
 for (const page of pages) {
     await mkdir(`dist/${page}`, { recursive: true });
     for (const ext of ["html", "css", "bundle.js"]) {

@@ -145,6 +145,13 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 9.1 · Automatic login warnings
+
+Optional automatic protection checks HTTP and HTTPS pages after you grant
+site access. Open **Settings** to enable or remove it. Reload existing tabs.
+See [automatic warnings](docs/automatic-warnings.md) for privacy, limits
+and local test steps. The extension cannot guarantee a warning before input.
+
 ### Phase 8.6 · Final comparative evaluation
 
 Run Node 24 from the project root. Run `npm test`, `npm run build` and
@@ -165,7 +172,7 @@ Run `npm audit` separately and complete the [Chrome checks](docs/extension-secur
 
 ### Phase 8.5 · Extension security and privacy
 
-Run `npm run build` and `npm run audit:extension` to check the eight packaged
+Run `npm run build` and `npm run audit:extension` to check the ten packaged
 files, permissions and connection policy. See the [security review](docs/extension-security.md)
 for local storage, optional registry requests and browser verification.
 
@@ -291,7 +298,7 @@ sign-in indicators, form destinations and limitations.
 Expand **Security findings** to see why Zeroveyl warned. Each row identifies its
 source. The number counts findings, not risk points. **Domain intelligence** shows
 the registrable domain when available. Expand it to review any suspected brand and
-the disclosure for the optional registry lookup. **Manage list** opens settings.
+the disclosure for the optional registry lookup. **Settings** opens settings.
 
 ### Phase 6.6 · Combine address and page warnings
 
@@ -349,7 +356,7 @@ Expected results are 10,000 unique URLs, 2 skipped rows, 1 duplicate and a passi
 #### Check a file without importing it
 
 1. Review [PhishTank's developer information](https://phishtank.org/developer_info.php) and [terms](https://phishtank.org/terms.php). Use a current official `online-valid.json` or `online-valid.json.gz` export. Keep it outside the repository. Leave entries as data and never open the listed sites.
-2. In the popup choose **Manage list**, choose the file and click **Check file**. The preview shows counts and tests one matching entry in memory. **Cancel** discards the preview. **Import list** replaces the active list only after a successful check. Open the popup again to use it. **Remove list** clears the stored snapshot.
+2. In the popup choose **Settings**, choose the file and click **Check file**. The preview shows counts and tests one matching entry in memory. **Cancel** discards the preview. **Import list** replaces the active list only after a successful check. Open the popup again to use it. **Remove list** clears the stored snapshot.
 3. You can run the same check from PowerShell with a file in Downloads. Adjust the filename for an uncompressed export.
 
 ```powershell
@@ -376,7 +383,7 @@ For manual downloads, if the provider responds with HTTP 429, respect its retry 
 
 ### Optional session updates
 
-Open the popup and choose **Manage list**. The new **Follow a local cache** section can read one hash file while this Settings tab stays open. Only use a trusted file. A separate Node.js 24 helper downloads and validates PhishTank snapshots. It has no access to your tabs. Opening the extension never starts a download.
+Open the popup and choose **Settings**. The new **Follow a local cache** section can read one hash file while this Settings tab stays open. Only use a trusted file. A separate Node.js 24 helper downloads and validates PhishTank snapshots. It has no access to your tabs. Opening the extension never starts a download.
 
 #### Run the offline checks
 
@@ -386,7 +393,7 @@ Run the following command from the project folder. It uses temporary files and s
 npm run update:feed -- --demo
 ```
 
-For an optional browser test use a separate Chrome profile with no important list. Build and reload the extension. Run `npm run update:feed -- --demo-one`. In **Manage list** click **Choose cache** and open `%USERPROFILE%\ZeroveylCache\demo\list.zv.json`. Check the count of one. **Cancel** leaves the list alone. **Use and follow** replaces the active list. Keep that Settings tab open and run `npm run update:feed -- --demo-two` in PowerShell. The count should increase to two on the next check. The first synthetic entry uses the loopback training URL below. The second uses the reserved test domain `example.test`. Each command replaces only the dedicated demo cache on disk.
+For an optional browser test use a separate Chrome profile with no important list. Build and reload the extension. Run `npm run update:feed -- --demo-one`. In **Settings** click **Choose cache** and open `%USERPROFILE%\ZeroveylCache\demo\list.zv.json`. Check the count of one. **Cancel** leaves the list alone. **Use and follow** replaces the active list. Keep that Settings tab open and run `npm run update:feed -- --demo-two` in PowerShell. The count should increase to two on the next check. The first synthetic entry uses the loopback training URL below. The second uses the reserved test domain `example.test`. Each command replaces only the dedicated demo cache on disk.
 
 Use the **Choose cache** button for `list.zv.json`. The PhishTank import button accepts raw exports only. If Chrome refuses the original folder, cancel the picker. Run the demo command again and use the new path printed by the helper. Choose only a trusted local folder. To use another folder in the current PowerShell session, set `$env:ZEROVEYL_CACHE_DIR = "$HOME\Downloads\ZeroveylCache"` before running either demo command. Use the same folder for both commands. The live schedule and lock remain under `%USERPROFILE%\.zeroveyl\phishtank`, even when the output folder changes. A current rate limit still applies.
 
@@ -405,7 +412,7 @@ Check the [provider documentation](https://phishtank.org/developer_info.php) and
 
 ### Test the actual popup locally
 
-For a test profile with no existing imported list, run `npm run lab` to start the harmless loopback site. Save the following synthetic JSON outside the project, choose **Manage list**, **Check file** and **Import list** and visit `http://127.0.0.1:8080/training`. Open the popup to see **Reported Phishing**. At `http://127.0.0.1:8080/other` the list should miss, although local rules may warn about HTTP, an IP address and a non-standard port. Remove the test list and stop the server with Ctrl+C.
+For a test profile with no existing imported list, run `npm run lab` to start the harmless loopback site. Save the following synthetic JSON outside the project, choose **Settings**, **Check file** and **Import list** and visit `http://127.0.0.1:8080/training`. Open the popup to see **Reported Phishing**. At `http://127.0.0.1:8080/other` the list should miss, although local rules may warn about HTTP, an IP address and a non-standard port. Remove the test list and stop the server with Ctrl+C.
 
 ```json
 [{"url":"http://127.0.0.1:8080/training","verified":"yes","online":"yes"}]
@@ -470,7 +477,7 @@ Five checks inspect manifest permissions, lookup arguments, synthetic cache text
 
 ### Privacy and limitations
 
-The extension requests `activeTab` and `scripting` without persistent host access. **Check page** checks document properties, password field counts, one-time code hints and default form destinations locally. On password pages it also checks the title and first heading. Raw text and form destination URLs stay in the document. Closing the popup discards the result. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
+The extension requests `activeTab` and `scripting` by default. Optional automatic warnings request persistent HTTP and HTTPS site access until removed. **Check page** checks document properties, password field counts, one-time code hints and default form destinations locally. On password pages it also checks the title and first heading. Raw text and form destination URLs stay in the document. Closing the popup discards the result. It stores SHA-256 hashes of list entries, their unique count and the source timestamp in extension-local IndexedDB. A followed cache also has a random update ID to prevent stale writes from other tabs. Zeroveyl keeps the selected file handle in memory only. The optional helper stores hashes, counts, dates, format and schedule metadata outside the project under the user’s home directory. The original download stays wherever you saved it. Hashes can be compared against guessed URLs and do not encrypt the list. Zeroveyl keeps no browsing history or log of lookup results. URL and phishing-list checks stay local. The optional age button discloses the registrable domain to its registry as explained above.
 
 Exact matching can miss modified URLs and new threats. The brand database and Unicode mappings are limited. Both false positives and false negatives are possible. The automated tests exercise behavior on controlled inputs and do not measure real-world detection accuracy.
 

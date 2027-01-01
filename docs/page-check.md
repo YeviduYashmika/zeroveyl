@@ -167,8 +167,8 @@ rules. Neither measures the combined popup’s real-world accuracy.
 
 - Opening the extension grants temporary access to the current tab through
   `activeTab`. The `scripting` permission lets the button run a bundled function
-  in Chrome's isolated world on that tab. There are no permanent host grants,
-  automatic content scripts or background worker.
+  in Chrome's isolated world on that tab. [Automatic warnings](automatic-warnings.md) separately
+  use an opt-in script and a local worker with optional persistent web access.
 - The popup compares the active tab, window and address with the original tab
   before and after the request. The only argument sent to the isolated check is the list of brand keywords.
   It returns the HTML status, loading state, protocol, secure-context flag

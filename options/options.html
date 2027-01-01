@@ -4,13 +4,23 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="connect-src 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Zeroveyl · Phishing list</title>
+    <title>Zeroveyl · Protection settings</title>
     <link rel="stylesheet" href="options.css">
 </head>
 <body>
     <main>
         <header><strong>ZERO<span>VEYL</span></strong> / Settings</header>
-        <h1>Local phishing list</h1>
+        <h1>Protection settings</h1>
+        <section aria-labelledby="automatic">
+            <h2 id="automatic">Automatic warnings</h2>
+            <p>Optional access to all HTTP and HTTPS sites lets Zeroveyl check page addresses,
+                login forms and selected sign-in text locally. No passwords or keystrokes are collected.
+                Access persists until removed.</p>
+            <p>Warnings can be missed or delayed. Automatic checks never request domain age.</p>
+            <p id="protection-state" role="status">Checking access…</p>
+            <button id="protection" type="button" disabled>Automatic warnings</button>
+        </section>
+        <h2>Local phishing list</h2>
         <p>When you open Zeroveyl, it checks the current address against your
             imported list. The address stays on this device.</p>
         <section aria-labelledby="status">

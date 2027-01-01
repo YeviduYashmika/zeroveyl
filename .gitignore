@@ -47,3 +47,7 @@ online-valid.json*
 # External benchmark data stays outside the repo and extension
 PhiUSIIL_Phishing_URL_Dataset*.csv
 phiusiil+phishing+url+dataset*.zip
+
+# Automatic protection bundles
+/protection.bundle.js
+/watch.bundle.js

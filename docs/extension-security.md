@@ -4,6 +4,7 @@
 
 | Activity | Access and retention |
 | --- | --- |
+| Automatic warnings | Off by default. Optional persistent HTTP and HTTPS access runs a top-frame script and local worker checks. See [details](automatic-warnings.md). |
 | Open popup | activeTab grants temporary access. The address is analyzed locally. The extension does not maintain a browsing history. |
 | Check page | scripting runs the inspector in the main frame on demand. It checks form metadata, password field counts, one-time-code hints and limited sign-in text. Only categories and counts return from the page. It does not need entered values. |
 | Import list | The extension keeps hashes and metadata in IndexedDB. Hashes can still reveal membership of known URLs. Use Remove list to clear the stored snapshot. Original files remain on disk. |
@@ -16,7 +17,7 @@
 Run `npm run build`, then `npm run audit:extension`. The build rejects extra
 files, links and unexpected directories under dist. If it stops, inspect
 the reported entry. Preserve any personal files outside the package before
-rebuilding. The audit compares eight shipped files with local artifacts,
+rebuilding. The audit compares ten shipped files with local artifacts,
 checks the manifest structure and checks for the options connection policy.
 It cannot authenticate the source tree or prove browser behavior.
 
