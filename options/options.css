@@ -7,7 +7,7 @@
 
 main { max-width: 680px; margin: 6vh auto; padding: 0 18px; }
 header { color: #94a3b8; font-size: 14px; }
-strong { color: #f1f5f9; letter-spacing: .1em; margin-right: 8px; }
+strong { font-size: 17px; font-weight: 800; color: #f1f5f9; letter-spacing: .1em; margin-right: 8px; }
 a, span, #message { color: #67e8f9; }
 h1, h2 { color: #f1f5f9; line-height: 1.25; margin-bottom: 0; }
 h2 { margin-top: 0; font-size: 18px; }

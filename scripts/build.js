@@ -1,4 +1,4 @@
-import { inspectTree, checkBuild } from "./extensionPolicy.js";
+import { icons, inspectTree, checkBuild } from "./extensionPolicy.js";
 import { build } from "esbuild";
 import { copyFile, mkdir } from "node:fs/promises";
 
@@ -34,7 +34,8 @@ for (const page of pages) {
         await copyFile(file, `dist/${file}`);
     }
 }
-for (const file of ["manifest.json", "THIRD_PARTY_NOTICES.txt"]) {
+await mkdir("dist/icons", { recursive: true });
+for (const file of [...Object.values(icons), "manifest.json", "THIRD_PARTY_NOTICES.txt"]) {
     await copyFile(file, `dist/${file}`);
 }
 checkBuild(".");

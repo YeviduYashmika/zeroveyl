@@ -14,14 +14,19 @@ export function policy(services = registry.services) {
         "connect-src " + [...new Set(paths)].sort().join(" ")].join("; ");
 }
 
+export const icons = Object.freeze(Object.fromEntries(
+    [16, 32, 48, 128].map(size => [size, `icons/z${size}.png`])
+));
+
 export function checkManifest(m) {
-    const keys = ["manifest_version","name","version","version_name","description","action",
+    const keys = ["manifest_version","name","version","version_name","description","action","icons",
         "optional_host_permissions","background","permissions","options_page","content_security_policy"];
     if (m.manifest_version !== 3 || !isDeepStrictEqual(Object.keys(m).sort(), keys.sort()) ||
         !isDeepStrictEqual(m.optional_host_permissions, ["http://*/*","https://*/*"]) ||
         !isDeepStrictEqual(m.background, { service_worker: "protection.bundle.js" }) ||
         !isDeepStrictEqual(m.permissions, ["activeTab","scripting"]) ||
-        !isDeepStrictEqual(m.action, { default_popup: "popup/popup.html", default_title: "Zeroveyl" }) ||
+        !isDeepStrictEqual(m.icons, icons) ||
+        !isDeepStrictEqual(m.action, { default_icon: icons, default_popup: "popup/popup.html", default_title: "Zeroveyl" }) ||
         m.options_page !== "options/options.html" ||
         !isDeepStrictEqual(m.content_security_policy, { extension_pages: policy() })) {
         throw Error("Unexpected manifest capabilities or content security policy");
@@ -29,7 +34,7 @@ export function checkManifest(m) {
 }
 
 const pages = ["popup","options"];
-const files = ["manifest.json","protection.bundle.js","watch.bundle.js","THIRD_PARTY_NOTICES.txt",
+const files = [...Object.values(icons), "manifest.json","protection.bundle.js","watch.bundle.js","THIRD_PARTY_NOTICES.txt",
     ...pages.flatMap(p => ["html","css","bundle.js"].map(ext => p + "/" + p + "." + ext))];
 
 // Preflight before copying. Never remove unknown user files or follow a link in dist.
@@ -42,7 +47,7 @@ export function inspectTree(dir, complete = true) {
         for (const name of readdirSync(path)) {
             const relative = prefix + name;
             const absolute = join(path, name);
-            if (pages.includes(relative)) {
+            if (relative === "icons" || pages.includes(relative)) {
                 visit(absolute, relative + "/");
                 continue;
             }

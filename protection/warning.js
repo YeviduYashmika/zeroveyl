@@ -8,6 +8,7 @@ function icon(parent, path) {
     shape.setAttribute("d", path);
     svg.append(shape);
     parent.append(svg);
+    return svg;
 }
 
 const styles = `
@@ -28,7 +29,9 @@ article{--signal:#ffcd78;--tint:#362e25;--pad:15px;top:12px;right:12px;
 svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
 header,section,summary,footer,button{display:flex;align-items:center;gap:8px}
 header{font-size:12px;font-weight:850;letter-spacing:.12em}
-header svg{fill:#62e8d9;stroke:none;width:20px;height:20px}
+header svg{fill:#55e8e0;stroke:none;width:23px;height:23px;background:#0c1c30;border-radius:5px}
+header svg path:nth-child(2){fill:#17acbf}
+header svg path:last-child{fill:#b2fff7}
 header span{color:#5de2d7}
 header small{margin-left:auto;color:#b3c6dd;font:500 12px system-ui;letter-spacing:0}
 section{gap:12px;margin:16px 0 12px}
@@ -62,7 +65,6 @@ h2:focus{outline:none}
 article[data-light]{--signal:#844600;--tint:#fff0cf}
 [data-light] :is(p,code,ul,summary,header small){color:#324963}
 [data-light] header span{color:#006c69}
-[data-light] header svg{fill:#007976}
 [data-light] :is(strong,summary span,button+button){background:#edf3fa;color:#172c42}
 article[data-light] strong{background:none}
 [data-light] :focus-visible{outline-color:#006c69}
@@ -90,7 +92,14 @@ export function display(warning, dismiss, theme) {
     box.setAttribute("aria-label", "Zeroveyl · " + warning.title);
     box.setAttribute("aria-describedby", "domain reason action");
     const header = add(box, "header");
-    icon(header, "M2 2h20v4L9 17h13v5H2v-4L15 7H2z");
+    // Inline paths keep the warning independent of web-accessible assets.
+    const mark = icon(header, "M4 5h24l-5 6H4zM9 21h19v6H4z");
+    mark.setAttribute("viewBox", "0 0 32 32");
+    for (const d of ["M20 5h8L12 27H4z", "M20 5h8l-4.4 6h-8z"]) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        mark.append(path);
+    }
     add(add(header, "div", "ZERO"), "span", "VEYL");
     add(header, "small", "Local check");
     const intro = add(box, "section");
