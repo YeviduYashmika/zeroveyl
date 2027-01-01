@@ -145,6 +145,12 @@ Enter `https://facedook.com` **as text in the lab**. Choose a fictional age and 
 3. Choose **Load unpacked** and select `dist`. If that folder is already loaded, click **Reload** on the existing extension.
 4. Open the popup on a web page. Without an imported list it starts with local URL and domain rules.
 
+### Phase 9.2 · Dynamic login checks
+
+Run `npm run lab` and open the [dynamic login exercise](http://127.0.0.1:8080/live).
+Use the disabled-field simulation to check dismissal, removal and escalation.
+See the [monitoring guide](docs/automatic-warnings.md) for limits.
+
 ### Phase 9.1 · Automatic login warnings
 
 Optional automatic protection checks HTTP and HTTPS pages after you grant

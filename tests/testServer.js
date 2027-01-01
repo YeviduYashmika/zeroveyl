@@ -1,4 +1,5 @@
 // Zeroveyl - Local Security Testing Server
+import { liveFixture } from "./liveFixture.js";
 
 import http from "node:http";
 import { formFixture } from "./formFixtures.js";
@@ -13,7 +14,7 @@ const server = http.createServer((req, res) => {
         "Content-Type": "text/html; charset=utf-8"
     });
 
-    const fixture = identityFixture(req.url) ?? formFixture(req.url);
+    const fixture = req.url === "/live" ? liveFixture : identityFixture(req.url) ?? formFixture(req.url);
     if (fixture) {
         res.end(fixture);
         return;

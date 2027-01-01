@@ -37,3 +37,14 @@ Run `npm run lab`. Open /forms/post before enabling and confirm no overlay.
 After enabling, reload it for a Suspicious banner. Try /signals/pin for a
 High Risk dialog and /forms/search for a non-password control. Check both
 dismissal and leaving, then disable and reload. Never use real credentials.
+
+## Phase 9.2 · Changing forms
+
+Visit `http://127.0.0.1:8080/live` with the lab running. This simulation
+uses a disabled field and a fixed script to change the page. The monitor
+ignores unrelated text updates. It checks the current address and snapshot
+again before displaying a delayed reply. An unchanged result stays dismissed.
+A completed check with no password field, code hint or warning clears that
+dismissal. Showing a login again can then warn on the same URL. Wait between
+actions because changes within the 200 ms window can be combined. No field
+values, typed text or extra browser permissions are needed.

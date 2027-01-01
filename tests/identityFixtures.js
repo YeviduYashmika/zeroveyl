@@ -55,7 +55,7 @@ h2 { font-size:21px; margin:6px 0 }
 <small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.6</small>
 <strong>${signals ? "Page security indicators" : "Sign-in identity test"}</strong>
 <p>These are sample phrases on a local test page. No account or password is needed.
-Choose a case and click <b>Check page</b> in Zeroveyl.</p>
+Choose a case. With automatic warnings enabled, wait for the result. For manual checks, open Zeroveyl and click <b>Check page</b>.</p>
 <nav aria-label="Examples">${links}</nav>
 <section aria-label="${name} example">
 <small>SAMPLE TITLE</small><code>${title}</code>
@@ -63,8 +63,8 @@ Choose a case and click <b>Check page</b> in Zeroveyl.</p>
 <small>EXPECTED PAGE FINDING</small><h2>${expected}</h2>
 </section>${field}
 <p>On 127.0.0.1:8080 the address normally starts at Suspicious because of HTTP, the IP address and the port.
-After <b>Check page</b>, expect <b>${["Mismatch", "Conflict", "Lockout", "Card PIN", "Recovery", "Combined"].includes(name) ? "High Risk" : "Suspicious"}</b> without a list match.</p>
-<nav aria-label="More tests">
+For a manual page check, expect <b>${["Mismatch", "Conflict", "Lockout", "Card PIN", "Recovery", "Debit card", "Seed phrase", "Combined"].includes(name) ? "High Risk" : "Suspicious"}</b> without a list match.</p>
+<nav aria-label="More tests"><a href="/live">Dynamic login lab</a>
 <a href="/forms/post">Form destinations</a>
 ${signals ? '<a href="/identity">Sign-in identity</a>' : '<a href="/signals">Page security indicators</a>'}
 </nav>

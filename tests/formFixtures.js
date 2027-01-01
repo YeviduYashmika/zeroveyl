@@ -49,7 +49,7 @@ footer { margin-top:20px; color:#a9bed2; font-size:14px }
 </style></head><body><main>
 <small>ZEROVEYL &nbsp; / &nbsp; LOCAL TEST &nbsp; / &nbsp; 6.3</small>
 <h1>Password form destinations</h1>
-<p>Choose a scenario, open Zeroveyl and click <strong>Check page</strong>.
+<p>Choose a scenario. Automatic warnings can appear on password pages. For manual checks, open Zeroveyl and click <strong>Check page</strong>.
 Compare the details under <strong>Page details</strong> with the result below.</p>
 <nav aria-label="Scenarios">${links}</nav>
 <section><small>EXPECTED RESULT</small><h2>${expected}</h2>
