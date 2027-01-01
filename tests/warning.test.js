@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { display } from "../protection/warning.js";
 
-function render(t, high) {
+function render(t, high, theme) {
     const nodes = [];
     function createElement(tag) {
         const node = {
@@ -35,7 +35,7 @@ function render(t, high) {
     const view = display({
         high, title: high ? "High Risk" : "Suspicious", host: "example.test",
         reason: "Check this page", action: "Leave", details: ["<b>literal</b>", "HTTP"]
-    }, () => view.close());
+    }, () => view.close(), theme);
     return { ...view, find: tag => nodes.find(n => n.tag === tag),
         buttons: nodes.filter(n => n.tag === "button"), destination: () => destination };
 }
@@ -80,4 +80,15 @@ test("Leave website replaces the current page with a blank document", t => {
     assert.equal(view.buttons[0].textContent, "Leave website");
     view.buttons[0].onclick();
     assert.equal(view.destination(), "about:blank");
+});
+
+test("Light mode applies to the warning without changing the site", t => {
+    const view = render(t, true, "light");
+    assert.equal(view.find("dialog")["data-light"], "");
+    assert.equal(view.host["data-light"], undefined);
+});
+
+test("Unknown preferences retain the dark banner", t => {
+    const view = render(t, false, "unexpected");
+    assert.equal(view.find("article")["data-light"], undefined);
 });

@@ -1,3 +1,5 @@
+import { setupTheme } from "../theme.js";
+setupTheme();
 import "../protection/settings.js";
 import { setupCache } from "./followCache.js";
 import { listState, parseList } from "../intel/phishtank.js";

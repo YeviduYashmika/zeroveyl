@@ -74,3 +74,17 @@ h2 { scroll-margin-top: 24px; }
     button { margin-top: 6px; max-width: 100%; }
     dl { grid-template-columns: 1fr; }
 }
+
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#theme { margin-left: auto; background: #19334b; color: #82f2eb; }
+:root[data-theme="light"] { color-scheme: light; background: #f3f7fc; color: #304961; }
+[data-theme="light"] section { background: white; border-color: #c8d6e4; }
+[data-theme="light"] :is(h1,h2,summary,strong,dd) { color: #10283e; }
+[data-theme="light"] :is(header,label,.note,dt) { color: #455b73; }
+[data-theme="light"] :is(a,strong span,#message,#cache-message,#unique) { color: #006c69; }
+[data-theme="light"] summary::marker { color: #006c69; }
+[data-theme="light"] :is(details,#preview,#protection-state) { border-color: #c8d6e4; }
+[data-theme="light"] :is(dl div,#mode) { background: #e6eff9; color: #243d58; }
+[data-theme="light"] :is(#mode[data-state="on"],#theme) { background: #d2f6ef; color: #005951; }
+[data-theme="light"] #mode:is([data-state="unknown"],[data-state="review"]) { background: #fff1d2; color: #814100; }
+[data-theme="light"] :focus-visible { outline-color: #006c69; }

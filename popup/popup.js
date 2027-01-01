@@ -1,3 +1,5 @@
+import { setupTheme } from "../theme.js";
+setupTheme();
 // Zeroveyl - Popup Controller
 
 import { assessWebsite } from "../detection/assessWebsite.js";

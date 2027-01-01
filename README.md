@@ -492,3 +492,10 @@ Exact matching can miss modified URLs and new threats. The brand database and Un
 Yevidu Dissanayake
 
 GitHub: https://github.com/YeviduYashmika
+### Appearance
+
+Select Light or Dark in the popup or Settings. The button names the mode you
+can switch to. The choice is saved locally in the extension’s IndexedDB and
+applies to new automatic warnings. Existing warnings keep their original
+colors. Dark is the default and fallback if the preference is unavailable.
+The setting does not change website colors or the separate security lab.

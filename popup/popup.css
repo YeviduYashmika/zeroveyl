@@ -176,3 +176,28 @@ h4 { color: var(--muted); }
 #provider-title { display: block; color: #9cd8ff; margin-bottom: 3px; }
 #provider-context[data-kind="review"] { background: #32291f; }
 #provider-context[data-kind="review"] #provider-title { color: #ffd18c; }
+
+.local { margin-left: auto; }
+#theme { padding: 5px 8px; margin-left: 4px; min-height: 30px; }
+:root[data-theme="light"] {
+    color-scheme: light;
+    --canvas: #f3f7fc; --panel: #fff; --edge: #cad7e5;
+    --muted: #455b73; --text: #10283e; --aqua: #006c69;
+}
+[data-theme="light"] .low { --tone: #00674c; --tint: #dbf8ed; }
+[data-theme="light"] .suspicious { --tone: #814100; --tint: #fff1d2; }
+[data-theme="light"] .high { --tone: #ad2035; --tint: #ffe6ea; }
+[data-theme="light"] .unknown { --tone: #405774; --tint: #e0ebf9; }
+[data-theme="light"] .action { border-color: var(--edge); }
+[data-theme="light"] :is(footer,.inside,summary > svg,.list-check > svg) { color: var(--muted); }
+[data-theme="light"] button { background: #e3f6f5; color: #005957; border-color: #80b6b4; }
+[data-theme="light"] #inspect-page { background: #006c69; color: white; }
+[data-theme="light"] :focus-visible { outline-color: #006c69; }
+[data-theme="light"] :is(#finding-count,#provider-context) { background: #e6eff9; color: var(--text); }
+[data-theme="light"] .source, [data-theme="light"] #provider-title { color: #155979; }
+[data-theme="light"] .source[data-severity="high"] { color: #ad2035; }
+[data-theme="light"] #exposure-notice, [data-theme="light"] #provider-context[data-kind="review"] { background: #fff1d2; color: #713900; }
+[data-theme="light"] #provider-context[data-kind="review"] #provider-title,
+[data-theme="light"] #page-highlight, [data-theme="light"] #page-check[data-tone="caution"] #page-summary,
+[data-theme="light"] .inside [data-tone="caution"] h4, [data-theme="light"] #list-status[data-warning="true"],
+[data-theme="light"] .source[data-severity="medium"] { color: #814100; }

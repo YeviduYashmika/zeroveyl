@@ -58,11 +58,19 @@ button:hover{filter:brightness(1.12)}summary:hover{text-decoration:underline}
 :focus-visible{outline:2px solid #8ef7ff;outline-offset:2px}
 h2:focus{outline:none}
 @media(max-width:345px){footer button{flex-basis:100%}dialog{--pad:15px}header small{font-size:11px}}
+[data-light]{color-scheme:light;background:#fff;color:#172c42;border-color:#afc2d4;--signal:#ad2035;--tint:#ffe6ea}
+article[data-light]{--signal:#844600;--tint:#fff0cf}
+[data-light] :is(p,code,ul,summary,header small){color:#324963}
+[data-light] header span{color:#006c69}
+[data-light] header svg{fill:#007976}
+[data-light] :is(strong,summary span,button+button){background:#edf3fa;color:#172c42}
+article[data-light] strong{background:none}
+[data-light] :focus-visible{outline-color:#006c69}
 @media(forced-colors:active){button,dialog,article{border:1px solid ButtonText}}
 `;
 
 // A page can still cover or remove the host. Do not treat this as trusted browser UI.
-export function display(warning, dismiss) {
+export function display(warning, dismiss, theme) {
     const host = document.createElement("div");
     host.style.setProperty("all", "initial", "important");
     const root = host.attachShadow({ mode: "closed" });
@@ -76,6 +84,7 @@ export function display(warning, dismiss) {
         return node;
     }
     const box = add(root, warning.high ? "dialog" : "article");
+    if (theme === "light") box.setAttribute("data-light", "");
     box.lang = "en";
     box.setAttribute("role", warning.high ? "alertdialog" : "alert");
     box.setAttribute("aria-label", "Zeroveyl · " + warning.title);

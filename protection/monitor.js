@@ -47,7 +47,7 @@ export function createMonitor({ read, request, display, stop, schedule }) {
         if (view?.signature === signature) return;
         clear();
         if (signature === dismissed) return;
-        view = display(warning, () => { dismissed = signature; clear(); });
+        view = display(warning, () => { dismissed = signature; clear(); }, result.theme);
         view.signature = signature;
     }
     return { scan, reset };
