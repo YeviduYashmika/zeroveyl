@@ -11,16 +11,44 @@
     <main>
         <header><strong>ZERO<span>VEYL</span></strong> / Settings</header>
         <h1>Protection settings</h1>
+        <nav aria-label="Settings sections">
+            <a href="#automatic">Warnings</a>
+            <a href="#privacy">Privacy</a>
+            <a href="#list">Phishing list</a>
+        </nav>
         <section aria-labelledby="automatic">
-            <h2 id="automatic">Automatic warnings</h2>
-            <p>Optional access to all HTTP and HTTPS sites lets Zeroveyl check page addresses,
-                login forms and selected sign-in text locally. No passwords or keystrokes are collected.
+            <div class="row">
+                <h2 id="automatic">Automatic warnings</h2>
+                <span id="mode">Checking…</span>
+            </div>
+            <p>See warnings on risky sign-in pages without opening Zeroveyl.
+                Chrome asks for optional access to all HTTP and HTTPS sites.
                 Access persists until removed.</p>
-            <p>Warnings can be missed or delayed. Automatic checks never request domain age.</p>
+            <p class="note">Warnings can be missed or delayed. You can always open the extension for a manual check.</p>
             <p id="protection-state" role="status">Checking access…</p>
             <button id="protection" type="button" disabled>Automatic warnings</button>
         </section>
-        <h2>Local phishing list</h2>
+        <section aria-labelledby="privacy">
+            <h2 id="privacy">Privacy and data</h2>
+            <details>
+                <summary>What stays on this device?</summary>
+                <p>Page addresses, login form structure and selected sign-in text are checked locally.
+                    Zeroveyl does not collect passwords or keystrokes or save browsing history.</p>
+            </details>
+            <details>
+                <summary>When does information leave my device?</summary>
+                <p>Automatic checks never request domain age. If you select Check domain age,
+                    the registry service shown in the popup receives the domain and sees your IP address.
+                    Opening the PhishTank link visits an external site.</p>
+            </details>
+            <details>
+                <summary>How do I remove access or list data?</summary>
+                <p>Turn off automatic warnings above to remove broad site access.
+                    Use Remove list below to clear the imported list separately.
+                    The original file stays on your computer.</p>
+            </details>
+        </section>
+        <h2 id="list">Local phishing list</h2>
         <p>When you open Zeroveyl, it checks the current address against your
             imported list. The address stays on this device.</p>
         <section aria-labelledby="status">
